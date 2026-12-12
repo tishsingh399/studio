@@ -8,7 +8,7 @@ Write-up: none yet
 ## What it is
 A painted film you scroll. A hot-air balloon sewn from old maps lifts off a village roof, rises into cloud, rides out a storm, climbs above it into the stars and comes down on a hill at dawn. Scroll is the camera: every frame of every clip is tied to the scroll position, so you can push through it fast or crawl through a single lightning flash. An altitude counter climbs with you and falls again for the landing.
 
-It's an experiment in reaching the level of the best scroll-story sites with nothing but a single HTML file, raw WebGL and a stack of painted frames.
+It's an experiment in reaching the level of the best scroll-story sites with a single HTML file, raw WebGL, a stack of painted frames and two small libraries.
 
 ## The one thing I learned
 Effects don't make a transition feel powerful, camera continuity does. The scenes started joined by dissolves and felt like slides. Making a short film that begins on the last frame of one clip and ends on the first frame of the next turned two separate paintings into one unbroken climb.
@@ -29,15 +29,22 @@ The five chosen stills are in `stills/`.
 
 > Slow steady camera [rise / push / drift / tilt / descent], constant speed. Everything stays rigid and the flat gouache painting style holds exactly. Only one gentle motion: [clouds drift / rain falls / stars twinkle]. No cuts, no morphing, no new objects, no people, no text.
 
-**4. Bridges.** Two more Seedance clips with both a start and an end image: the last frame of scene 1 to the first frame of scene 2 (rooftop up into cloud), and the last frame of the storm to the first frame of the stars. The other two joins stay as shader burns: a rising dotted "tide" into the storm, and a "window" that closes on the stars and flies through into dawn.
+**4. Bridges.** Two more Seedance clips with both a start and an end image: the last frame of scene 1 to the first frame of scene 2 (rooftop up into cloud), and the last frame of the storm to the first frame of the stars. The other two joins are shader transitions: a rising dotted "tide" into the storm with a burning edge like a lit fuse, and a "ring" that bursts out of the night sky like paper catching fire and opens onto the dawn. At the very end the last painting melts: every column drips down at its own speed and leaves bare paper, and a closing card rises in.
+
+![The ring transition from the stars to dawn](ring.jpg)
+
+![The melt at the end](melt.jpg)
 
 Seven clips in all, 121 frames each. About 94 credits on a $19 starter month.
 
 **5. Frames.** `frames.sh` cuts each clip into 1440px WebP frames with ffmpeg and cwebp and writes `frames/manifest.json`. The page loads every 32nd frame first, then fills in, always drawing the nearest frame it has, so it's watchable before everything has arrived.
 
-**6. The page.** One `index.html`, no libraries:
-- a damped smooth scroll (wheel sets a target, the page eases toward it)
-- one WebGL shader that shows a single film during holds and bridges, and blends two films during burns with a hashed dither pattern
+**6. The page.** One `index.html`, two libraries, each used only where it earns its place:
+- [Lenis](https://github.com/darkroomengineering/lenis) for the smooth scroll (wheel, trackpad, keys and scrollbar all ease the same way). "Fly again" at the end uses it to rewind the whole film to the roof in nine seconds
+- [GSAP](https://gsap.com/) for one reversible timeline: the closing card rising in, and folding away again if you scroll back
+- one WebGL shader for everything else: a single film during holds and bridges; tide, ring and window burns between scenes, each with a glowing ember edge; the melt at the end; and one sheet of paper texture with a soft drifting light over every frame, so every scene looks printed on the same paper
+
+Tried and left out: [OGL](https://github.com/oframe/ogl) (it shines for 3D meshes; this is one fullscreen shader) and [Theatre.js](https://www.theatrejs.com/) (an editor for tuning keyframes by hand, not something a visitor needs)
 - scroll speed feeds the shader: a small zoom kick, a vertical motion blur and a faint colour split that swell and settle
 - the painting shifts slightly with the mouse, and the words drift at their own depth on top
 - the words soak in like ink through an SVG noise filter instead of fading

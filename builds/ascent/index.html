@@ -7,6 +7,8 @@
 <meta name="claude:search" content="A scroll-driven painted film. Scrolling lifts a hot-air balloon sewn from old maps from a rooftop through clouds, a storm and the stars to a dawn landing, with continuous camera bridges and dithered shader dissolves between gouache scenes, motion streaks when you scroll fast, and lines of text that soak in like ink. An altitude counter climbs as you scroll. Desktop experiment in the style of award-winning scroll storytelling sites.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.15.1/gsap.min.js"></script>
 <style>
 :root{--ink:#14213d;--paper:#f4ecdc;--clementine:#ff8040;--clementine-strong:#f5631a}
 *{box-sizing:border-box;margin:0}
@@ -32,6 +34,13 @@ nav button:focus-visible{outline:2px solid var(--clementine-strong);outline-offs
 .copy p{text-wrap:pretty}
 .alt b{font:400 40px/1 'Instrument Serif',Georgia,serif;font-variant-numeric:tabular-nums;min-width:4.2ch;text-align:right}
 .alt span{font-size:13px;opacity:.7}
+html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!important}
+.end{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;text-align:center;color:var(--ink);visibility:hidden;pointer-events:none}
+.end h2{font:400 clamp(48px,6vw,96px)/1 'Instrument Serif',Georgia,serif}
+.end p{font-size:17px;opacity:.8;max-width:26rem}
+.end button{all:unset;pointer-events:auto;cursor:pointer;margin-top:10px;padding:12px 26px;border-radius:999px;background:var(--clementine);color:var(--ink);font-weight:500;transition:transform .2s}
+.end button:hover{transform:translateY(-2px)}
+.end button:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:var(--ink);transition:opacity .8s;z-index:2}
 #load span{font:400 28px 'Instrument Serif',Georgia,serif}
 #load.done{opacity:0;pointer-events:none}
@@ -43,13 +52,14 @@ nav button:focus-visible{outline:2px solid var(--clementine-strong);outline-offs
 <canvas id="fx" aria-hidden="true" style="pointer-events:none"></canvas>
 <div id="road"></div>
 <nav aria-label="Scenes"></nav>
+<div class="end"><h2>Folded away.</h2><p>The balloon packs into its basket until the next clear morning.</p><button type="button">Fly again</button></div>
 <div class="alt" aria-hidden="true"><b>0</b><span>metres up · click to fire the burner</span></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs></defs></svg>
 
 <script>
 // ---- Words, scenes and the order they play in. Frames live in frames/<id>/f_001.webp…; counts come from frames/manifest.json.
 // flow: scene ids, and between them a transition: 'bridge' (a film from one scene's last frame to the next one's first,
-// frames/<a><b>/), 'tide' or 'window' (dither burns). A bridge whose frames are missing falls back to 'window'.
+// frames/<a><b>/), 'tide', 'window' or 'ring' (shader burns), and 'end' (the last scene melts away). A bridge whose frames are missing falls back to 'window'.
 // Scenes without frames are skipped.
 const CONTENT = {
   scenes: {
@@ -59,8 +69,8 @@ const CONTENT = {
     '04': { windowAt: [.5, .62], title: 'Above it, the old maps make sense.', body: 'Stars were the first thing anyone drew a map of.' },
     '05': { ink: 'dark', title: 'Down by morning.', body: 'A different hill. The same map, folded once more.' },
   },
-  flow: ['01', 'bridge', '02', 'tide', '03', 'bridge', '04', 'window', '05'],
-  len: { hold: 1.6, bridge: 2.4, window: 2.2, tide: 2.6 },   // screen-heights per segment
+  flow: ['01', 'bridge', '02', 'tide', '03', 'bridge', '04', 'ring', '05', 'end'],
+  len: { hold: 1.6, bridge: 2.4, window: 2.2, tide: 2.6, ring: 2.4, end: 1.8 },   // screen-heights per segment
   topAltitude: 3200,                                         // metres shown at the stars
   // windowAt: where the window burn closes in on the old scene, [x, y] from bottom-left, 0..1 (aim it at the subject)
 };
@@ -90,6 +100,13 @@ varying vec2 v; uniform sampler2D uA,uB; uniform vec2 uRes,uSA,uSB,uC,uPar; unif
 float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 float dith(float cov,vec2 px){return step(hash(floor(px/uCell)),cov);}
+// the burning edge: dark char into a bright, flickering ember crest (e is 0..1 closeness to the front)
+vec3 ember(float e,vec2 px){float fl=.65+.35*noise(px/(5.*uCell)+vec2(0.,uTime*3.));return mix(vec3(.5,.1,.03),vec3(1.,.8,.5),e*e)*e*fl;}
+float edge(float cov){return pow(1.-abs(cov-.5)*2.,3.);}
+// one sheet of paper under every scene: tooth, long fibres, and a soft light that drifts toward the pointer
+vec3 paper(vec3 c,vec2 uv){vec2 q=uv*uRes/uCell*3.;
+  float g=noise(q*.35)*.5+noise(q*1.3)*.35+hash(floor(q))*.15, fib=noise(vec2(q.x*.04,q.y*.9));
+  c*=.95+.07*g+.03*fib; vec2 lp=vec2(.3+.08*sin(uTime*.1),.75)+uPar*.06; return c*(.97+.07*exp(-dot(uv-lp,uv-lp)/.35));}
 // cover-fit with a 2% margin so pointer parallax never shows an edge
 vec2 cover(vec2 uv,vec2 img){float r=uRes.x/uRes.y,ir=img.x/img.y;vec2 s=r>ir?vec2(1.,ir/r):vec2(r/ir,1.);return (uv-.5)*s*.98+.5+uPar*.008;}
 vec4 A(vec2 uv){uv=cover(uv,uSA);return texture2D(uA,vec2(uv.x,1.-uv.y));}
@@ -97,7 +114,24 @@ vec4 B(vec2 uv){uv=cover(uv,uSB);return texture2D(uB,vec2(uv.x,1.-uv.y));}
 vec4 scene(vec2 uv){
   vec2 px=uv*uRes; vec4 b=B(uv);
   if(uMode<-.5) return A(uv);                       // hold or bridge: one film
+  if(uMode>2.5){
+    // melt: each column of the painting drips down at its own speed and leaves bare paper behind
+    float drop=uSimple>.5?uP*1.2:uP*uP*(1.+noise(vec2(px.x/(70.*uCell),1.7))*1.1+pow(noise(vec2(px.x/(9.*uCell),4.2)),4.)*1.4); // broad sag plus a few thin drips
+    vec2 w=uv+vec2((noise(vec2(uv.y*6.,uTime*.2))-.5)*.02*uP,drop);
+    float top=w.y, e=exp(-pow((top-1.)/.025,2.)); vec4 a=A(w); a.rgb*=1.-.3*e;
+    return mix(a,vec4(.957,.925,.863,1.),smoothstep(.985,1.01,top));
+  }
   if(uSimple>.5) return mix(A(uv),b,smoothstep(0.,1.,uP));
+  if(uMode>1.5){
+    // ring: a noisy circle bursts out of the subject with a hot rim; inside is the next scene
+    vec2 asp=vec2(uRes.x/uRes.y,1.), c=uC; float d=length((uv-c)*asp), ang=atan(uv.y-c.y,(uv.x-c.x)*asp.x); // noise is sampled on a circle below so there's no seam where atan wraps
+    float R=mix(-.08,1.7,smoothstep(0.,1.,uP))+(noise(vec2(cos(ang),sin(ang))*1.6+vec2(7.,uTime*.25))-.5)*.16+(noise(px/(26.*uCell))-.5)*.05;
+    float k=(d-R)/.035, rim=exp(-k*k), halo=exp(-pow((d-R)/.2,2.));
+    vec4 a=A(c+(uv-c)*(1.-.05*rim)); vec4 bb=B(c+(uv-c)/(1.15-.15*uP));
+    float inside=smoothstep(.03,-.03,d-R); vec4 r=mix(a,bb,dith(inside,px));
+    r.rgb=r.rgb*(1.-.25*rim)+ember(rim,px)*.75+vec3(1.,.62,.3)*halo*.12*(1.-uP);
+    return r;
+  }
   if(uMode<.5){
     // window burn: old scene shrinks into a window on its subject, camera flies through, dithers away
     float s1=smoothstep(0.,.22,uP), s2=smoothstep(.22,.8,uP), s3=smoothstep(.72,1.,uP);
@@ -107,24 +141,25 @@ vec4 scene(vec2 uv){
     float band=70.*uCell/3.; float cov=1.-smoothstep(-band,band,sd+(noise(px/(14.*uCell))-.5)*band*1.6);
     float z=1.+1.8*s2; vec2 dir=(uv-c)*.035*s2; vec4 a=vec4(0.);
     for(int k=0;k<6;k++){a+=A(c+(uv-c)/(z*(1.+float(k)*.04*s2))+dir*float(k)*.15);} a/=6.;
-    return mix(b,a,dith(cov*(1.-s3),px));
+    float cv=cov*(1.-s3); vec4 r=mix(b,a,dith(cv,px)); float e=edge(cv)*step(.02,uP);
+    r.rgb=r.rgb*(1.-.3*e)+ember(e,px)*1.2; return r;
   }
   // tide burn: dotted front rises from the bottom, soft shadow rides under it
   float front=mix(-.3,1.3,uP);
   float y=uv.y+(noise(vec2(px.x/(40.*uCell),uTime*.15))-.5)*.14;
-  float m=dith(smoothstep(front+.12,front-.12,y),px);
+  float cv=smoothstep(front+.12,front-.12,y), m=dith(cv,px);
   vec2 q=(uv-vec2(.32,front-.22))*vec2(1.,2.4); b.rgb*=1.-.6*exp(-dot(q,q)/.03);
-  return mix(A(uv),b,m);
+  vec4 r=mix(A(uv),b,m); float e=edge(cv); r.rgb=r.rgb*(1.-.3*e)+ember(e,px)*.9; return r;
 }
 void main(){
   // scroll velocity: zoom kick, vertical streak, slight colour split
   float s=clamp(abs(uVel),0.,2.5); vec2 uv=(v-.5)/(1.+.03*s)+.5;
-  if(s<.02){gl_FragColor=scene(uv);return;}
+  if(s<.02){gl_FragColor=vec4(paper(scene(uv).rgb,v),1.);return;}
   // tight spacing: reads as blur, not ghost copies
   vec2 st=vec2(0.,sign(uVel)*s*.0022); vec3 c=vec3(0.);
   for(int k=-2;k<=2;k++) c+=scene(uv+st*float(k)).rgb; c/=5.;
   float r=scene(uv+vec2(s*.0009,0.)).r, bl=scene(uv-vec2(s*.0009,0.)).b;
-  gl_FragColor=vec4(mix(c,vec3(r,c.g,bl),.4),1.);
+  gl_FragColor=vec4(paper(mix(c,vec3(r,c.g,bl),.4),v),1.);
 }`;
 function compile(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
 const prog = gl.createProgram(); gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog);
@@ -163,6 +198,7 @@ async function start() {
   const flow = [];
   CONTENT.flow.forEach((f, i) => {
     if (CONTENT.scenes[f]) { if (manifest[f] > 0) flow.push({ kind: 'hold', id: f, s: CONTENT.scenes[f] }); return; }
+    if (f === 'end') { const last = flow[flow.length - 1]; if (last?.kind === 'hold') flow.push({ kind: 'end', a: last.id }); return; }
     const a = CONTENT.flow[i - 1], b = CONTENT.flow[i + 1];
     if (!(manifest[a] > 0 && manifest[b] > 0)) return;
     const kind = f === 'bridge' && !(manifest[a + b] > 0) ? 'window' : f;
@@ -182,7 +218,7 @@ async function start() {
   // a scene's film plays across its hold and any burns touching it; a bridge takes over its own segment
   const life = {}; flow.forEach((r, i) => { if (r.kind !== 'hold') return; let s = r.start, e = r.end;
     if (flow[i - 1] && flow[i - 1].kind !== 'bridge' && flow[i - 1].kind !== 'hold') s = flow[i - 1].start;
-    if (flow[i + 1] && flow[i + 1].kind !== 'bridge' && flow[i + 1].kind !== 'hold') e = flow[i + 1].end; life[r.id] = [s, e]; });
+    if (flow[i + 1] && !['bridge', 'hold', 'end'].includes(flow[i + 1].kind)) e = flow[i + 1].end; life[r.id] = [s, e]; });
   const filmT = (id, u) => clamp((u - life[id][0]) / (life[id][1] - life[id][0]));
 
   // copy with ink filters and its own depth
@@ -205,14 +241,17 @@ async function start() {
   holds.forEach((r, i) => { const mid = r.start + r.len * .5; dots[i].style.left = mapX(mid) + 'px'; dots[i].style.top = mapY(mid) + 'px'; });
 
   // smooth scroll: wheel sets a target, a damped loop chases it
-  const S = { target: scrollY, current: scrollY, k: 9, vel: 0, hijack: !reduced && !matchMedia('(pointer: coarse)').matches };
-  const maxY = () => document.documentElement.scrollHeight - innerHeight;
-  if (S.hijack) addEventListener('wheel', e => { if (e.ctrlKey) return; e.preventDefault();
-    const m = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1; S.target = clamp(S.target + e.deltaY * m, 0, maxY()); }, { passive: false });
-  addEventListener('scroll', () => { if (Math.abs(scrollY - Math.round(S.current)) > 2) S.target = scrollY; }, { passive: true });
-  addEventListener('keydown', e => { if (e.key === 's' || e.key === 'S') S.k = S.k === 9 ? .9 : 9; });
-  const go = u => { S.target = clamp(u * innerHeight, 0, maxY()); };
-  window.ASCENT = { go, jump(u) { go(u); S.current = S.target; scrollTo(0, S.current); }, road: flow };
+  // smooth scroll: Lenis (wheel, trackpad, keys, scrollbar); native scroll if it didn't load or motion is reduced
+  const lenis = !reduced && window.Lenis ? new Lenis({ lerp: .12, autoRaf: false }) : null, S = { current: scrollY, vel: 0, slow: false };
+  addEventListener('keydown', e => { if ((e.key === 's' || e.key === 'S') && lenis) { S.slow = !S.slow; lenis.options.lerp = S.slow ? .012 : .12; } });
+  const go = (u, duration = 2.4) => lenis ? lenis.scrollTo(u * innerHeight, { duration }) : scrollTo({ top: u * innerHeight, behavior: reduced ? 'auto' : 'smooth' });
+  window.ASCENT = { go, jump(u) { lenis ? lenis.scrollTo(u * innerHeight, { immediate: true, force: true }) : scrollTo(0, u * innerHeight); }, road: flow, lenis };
+
+  // the ending card: one reversible GSAP timeline; "Fly again" rewinds the whole film to the roof
+  const endEl = document.querySelector('.end'); let endShown = false;
+  const endTl = window.gsap ? gsap.timeline({ paused: true }).set(endEl, { visibility: 'visible' }).from(endEl.children, { y: 28, opacity: 0, duration: .9, ease: 'power3.out', stagger: .12 }) : null;
+  if (endTl && reduced) endTl.timeScale(20);
+  endEl.querySelector('button').onclick = () => go(0, 9);
 
   // pointer parallax, eased
   const P = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -300,26 +339,28 @@ async function start() {
   const frame = now => {
     const dt = Math.min(.05, (now - last) / 1000) || .016; last = now;
     const prev = S.current;
-    if (S.hijack) { S.current += (S.target - S.current) * (1 - Math.exp(-S.k * dt)); if (Math.abs(S.target - S.current) < .1) S.current = S.target; scrollTo(0, S.current); }
-    else S.current = scrollY;
+    if (lenis) lenis.raf(now); S.current = lenis ? lenis.animatedScroll : scrollY;
     // velocity in screen-heights per second, eased so streaks swell and settle instead of flickering
     const v = reduced ? 0 : (S.current - prev) / innerHeight / dt; S.vel += (v - S.vel) * (1 - Math.exp(-10 * dt));
     P.x += (P.tx - P.x) * (1 - Math.exp(-4 * dt)); P.y += (P.ty - P.y) * (1 - Math.exp(-4 * dt));
 
     const u = S.current / innerHeight, seg = flow.find(r => u < r.end) || flow[flow.length - 1], p = clamp((u - seg.start) / seg.len);
     if (seg.kind === 'hold') { bind(0, films[seg.id], filmT(seg.id, u), seg.id); gl.uniform1f(U('uMode'), -1); }
+    else if (seg.kind === 'end') { bind(0, films[seg.a], 1, seg.a); gl.uniform1f(U('uMode'), 3); }
     else if (seg.kind === 'bridge') { bind(0, films[seg.id], p, seg.id); gl.uniform1f(U('uMode'), -1); }
     else { bind(0, films[seg.a], filmT(seg.a, u), seg.a); bind(1, films[seg.b], filmT(seg.b, u), seg.b);
-      gl.uniform1f(U('uMode'), seg.kind === 'window' ? 0 : 1); const wc = CONTENT.scenes[seg.a].windowAt || [.5, .5]; gl.uniform2f(U('uC'), wc[0], wc[1]); }
+      gl.uniform1f(U('uMode'), { window: 0, tide: 1, ring: 2 }[seg.kind]); const wc = CONTENT.scenes[seg.a].windowAt || [.5, .5]; gl.uniform2f(U('uC'), wc[0], wc[1]); }
     gl.uniform1f(U('uP'), p); gl.uniform1f(U('uTime'), now / 1000); gl.uniform1f(U('uVel'), S.vel); gl.uniform2f(U('uPar'), P.x, P.y);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-    for (const { r, el, f } of copies) { const q = (u - r.start) / r.len, o = clamp(Math.min(q / .3, r === holds[holds.length - 1] ? 1 : (1 - q) / .2)); // the last line stays: the page ends on it
+    for (const { r, el, f } of copies) { const q = (u - r.start) / r.len, o = clamp(Math.min(q / .3, (1 - q) / .2));
       el.style.visibility = o > 0 ? 'visible' : 'hidden';
       // text sits nearer than the painting: it drifts against the scroll and leans a little with the pointer
       el.style.transform = `translate(${(-P.x * 10).toFixed(1)}px, ${((.5 - q) * 70 - P.y * -8).toFixed(1)}px)`;
       if (reduced) el.style.opacity = o; else { f.a.setAttribute('intercept', (-9 + 10 * o).toFixed(3)); f.d.setAttribute('scale', ((1 - o) * 30).toFixed(2)); } }
-    const dark = CONTENT.scenes[seg.id || (p < .5 ? seg.a : seg.b)]?.ink === 'dark' && seg.kind !== 'bridge';
+    const showEnd = seg.kind === 'end' && p > .55;
+    if (showEnd !== endShown) { endShown = showEnd; endTl ? (showEnd ? endTl.play() : endTl.reverse()) : (endEl.style.visibility = showEnd ? 'visible' : 'hidden'); }
+    const dark = seg.kind === 'end' || CONTENT.scenes[seg.id || (p < .5 ? seg.a : seg.b)]?.ink === 'dark' && seg.kind !== 'bridge';
     for (const el of [altEl.parentNode, nav]) el.classList.toggle('dark', dark);
     const alt = altitude(u); if (alt !== lastAlt) { altEl.textContent = alt.toLocaleString('en'); lastAlt = alt; }
     // the counter behaves like a dial: it smears and rolls with scroll speed
