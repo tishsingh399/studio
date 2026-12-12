@@ -2,7 +2,7 @@
 // poly: the room's outline on museum.webp, in that image's pixels (1152 x 864).
 export const museum = {
   title: 'Andar',
-  line: 'Andar is Hindi for “inside”. Point at a room to open it up, then click to go in.',
+  line: 'Andar is Hindi for “inside”. Scroll to walk through the rooms, or click one to go straight in.',
   image: 'assets/museum.webp',
 };
 

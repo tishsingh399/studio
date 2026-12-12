@@ -63,15 +63,15 @@ function explode(r, on) {
   if (motion.matches) { a.ps.forEach(o => o.p = on ? 1 : 0); r.tl = gsap.to(a, {fade: on ? 1 : 0, duration: .2}); return; }
   r.tl = on
     ? gsap.timeline({defaults: {ease: 'expo.out'}})
-        .to(a, {fade: 1, duration: .22, ease: 'power2.out'}, 0)
-        .to(a.ps, {p: 1, duration: 1.05, stagger: .07}, .08)
+        .to(a, {fade: 1, duration: .3, ease: 'power1.inOut'}, 0) // dissolve while moving, so cut edges never sit still
+        .to(a.ps, {p: 1, duration: 1.2, ease: 'power3.inOut', stagger: .09}, 0)
     : gsap.timeline({defaults: {ease: 'power3.inOut'}})
-        .to(a.ps, {p: 0, duration: .6, stagger: {each: .045, from: 'end'}}, 0)
-        .to(a, {fade: 0, duration: .25, ease: 'power2.in'}, '>-0.1');
+        .to(a.ps, {p: 0, duration: .85, stagger: {each: .06, from: 'end'}}, 0)
+        .to(a, {fade: 0, duration: .3, ease: 'power1.inOut'}, '>-0.25');
 }
 let hovered = null;
 function setHover(r) {
-  if (r === hovered) return;
+  if (r === hovered || tourOn) return;
   if (hovered) explode(hovered, false);
   hovered = r; if (r) explode(r, true);
   rooms.forEach(x => x.button.classList.toggle('on', x === r));
@@ -90,7 +90,9 @@ const frameOf = v => { const z = sizeOfView(v); return fit(z.w, z.h); };
 // Exploded layers placed so their base sits on `target` (a box in the view's own pixels).
 // Where the exploded stack sits: its base on `target`, shrunk if needed so its top stays below `minTop`.
 function placeOf(r, target, minTop) {
-  const set = r.set, bottom = set.base.y + set.base.h, spread = bottom - Math.min(...set.layers.map(l => l.box.y));
+  // Sized by how far apart the layers are right now: full size when together, easing smaller as they rise, so the
+  // assembled stack lands exactly where the full picture is and the two never show at different sizes.
+  const set = r.set, bottom = set.base.y + set.base.h, spread = bottom - Math.min(...set.layers.map((l, k) => l.box.y + (1 - r.anim.ps[k].p) * l.drop));
   const s = Math.min(target.w / set.base.w, (target.y + target.h - minTop) / spread);
   return {s, dx: target.x + target.w / 2 - (set.base.x + set.base.w / 2) * s, dy: target.y + target.h - (set.base.y + set.base.h) * s, top: target.y + target.h - spread * s};
 }
@@ -201,7 +203,7 @@ for (const r of rooms) {
   const b = document.createElement('button'); b.textContent = r.name;
   b.onmouseenter = b.onfocus = () => { if (top().kind === 'museum' && !trans) setHover(r); };
   b.onmouseleave = b.onblur = () => { if (hovered === r) setHover(null); };
-  b.onclick = () => go({kind: 'room', room: r});
+  b.onclick = () => visit(r);
   nav.append(b); r.button = b;
 }
 function updateText() {
@@ -209,7 +211,7 @@ function updateText() {
   gsap.killTweensOf(parts);
   gsap.to(parts, {opacity: 0, y: -6, duration: motion.matches ? 0 : .18, ease: 'power2.in', onComplete: () => {
     const t = v.kind === 'museum' ? {name: museum.title, text: museum.line}
-      : v.kind === 'room' ? {name: v.room.name, text: v.room.text + (v.room.set.single ? '' : ' Point at it to open it up, then click a layer to go inside.')}
+      : v.kind === 'room' ? {name: v.room.name, text: v.room.text + (v.room.set.single ? '' : ' Click a layer to go inside.')}
       : v.kind === 'layer' ? {name: v.room.cut?.names?.[v.k] ?? v.room.name, text: `${v.room.name}. One layer, on its own.`}
       : v.room.inside;
     $('#title').textContent = t.name; $('#line').textContent = t.text;
@@ -221,8 +223,8 @@ function updateText() {
   nav.classList.toggle('off', v.kind !== 'museum');
   nav.querySelectorAll('button').forEach(b => b.tabIndex = v.kind === 'museum' ? 0 : -1);
 }
-$('#back').onclick = () => go();
-addEventListener('keydown', e => { if (e.key === 'Escape') go(); });
+$('#back').onclick = () => back();
+addEventListener('keydown', e => { if (e.key === 'Escape') back(); });
 
 // ---- Pointer: hover opens a room into its layers; click goes one layer in.
 function hit(e) {
@@ -247,46 +249,64 @@ cv.addEventListener('pointerleave', () => { setHover(null); layerHover = null; }
 cv.addEventListener('click', e => {
   if (trans) return;
   const v = top();
-  if (v.kind === 'museum') { const r = hit(e); if (r) go({kind: 'room', room: r}); return; }
+  if (v.kind === 'museum') { const r = hit(e); if (r) visit(r); return; }
   if (v.kind === 'room') {
     const k = layerAt(v, e); if (k == null) return;
     go(k === v.room.cut?.insideAt && v.room.inside ? {kind: 'inside', room: v.room, k} : {kind: 'layer', room: v.room, k});
   }
 });
-// Wheel: scrolling scrubs the zoom itself, smoothed. Let go past halfway and it finishes; short of it, it springs back.
-let wheelLock = 0, settleTimer;
-function startScrub(dir) {
-  const v = top();
-  if (dir < 0) { if (stack.length < 2) return false; go(null, true); }
-  else if (v.kind === 'museum' && hovered) go({kind: 'room', room: hovered}, true);
-  else if (v.kind === 'room' && layerHover != null) go(layerHover === v.room.cut?.insideAt && v.room.inside ? {kind: 'inside', room: v.room, k: layerHover} : {kind: 'layer', room: v.room, k: layerHover}, true);
-  else return false;
-  return true;
+// ---- Tour. The page scrolls, smoothed by Lenis, and the scroll position is one timeline through every room:
+// for each room, zoom in from the museum, its layers rise apart, settle, close, and zoom back out.
+const INTRO = .3, OUTRO = .3, UNITS = INTRO + rooms.length + OUTRO, PER_ROOM_VH = 170;
+const Z_IN = [.1, .34], OPEN = [.34, .58], CLOSE = [.72, .86], Z_OUT = [.86, 1]; // phases within one room's stretch
+$('#track').style.height = `${UNITS * PER_ROOM_VH + 100}vh`;
+const lenis = motion.matches ? null : new Lenis({lerp: .075, wheelMultiplier: .85});
+if (lenis) { gsap.ticker.add(t => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0); }
+const maxScroll = () => Math.max(1, document.documentElement.scrollHeight - innerHeight);
+const unitY = u => u / UNITS * maxScroll();
+const inOut = gsap.parseEase('power2.inOut'), lift = gsap.parseEase('power3.inOut');
+rooms.forEach(r => r.view = {kind: 'room', room: r});
+let tourOn = false, tourAt = null;
+const phase = (f, [a, b]) => clamp((f - a) / (b - a));
+function rise(r, x) { // x 0→1: layers rise bottom first; the full picture dissolves while they move
+  const n = r.anim.ps.length, st = n > 1 ? .45 / (n - 1) : 0;
+  r.anim.ps.forEach((o, k) => o.p = lift(clamp((x - k * st) / (1 - st * (n - 1)))));
+  r.anim.fade = smooth(0, .18, x);
 }
-function settle() {
-  const tr = trans; if (!tr?.scrub) return;
-  const done = tr.out ? tr.goal < .5 : tr.goal > .5;
-  gsap.to(tr, {t: done === tr.out ? 0 : 1, duration: .7, ease: 'power3.out', overwrite: true, onComplete: () => {
-    trans = null;
-    if (!done) { // sprang back: undo the step and pick the room back up
-      if (tr.out) stack.push(tr.inner); else stack.pop();
-      if (top().kind === 'museum' && tr.inner.kind === 'room') setHover(tr.inner.room);
-      updateText();
-    }
-  }});
-}
-addEventListener('wheel', e => {
-  if (Math.abs(e.deltaY) < 1) return;
-  if (motion.matches) { // reduced motion: one step per gesture, no scrubbing
-    if (trans || performance.now() < wheelLock || Math.abs(e.deltaY) < 8) return;
-    wheelLock = performance.now() + 900; startScrub(Math.sign(e.deltaY)) && Object.assign(trans, {goal: trans.out ? 0 : 1}) && settle(); return;
+function tour() {
+  if (stack.length > 2 || (trans && !trans.tour)) return; // inside a layer, or a click zoom running: hands off
+  const u = scrollY / maxScroll() * UNITS - INTRO, i = Math.floor(u), f = u - i, r = rooms[i];
+  if (!r) { // above the first room or past the last: the museum, and hover is yours again
+    if (tourOn) { tourOn = false; trans = null; stack.length = 1; rooms.forEach(x => rise(x, 0)); hovered = null; tourAt = null; syncTour(); }
+    return;
   }
-  if (trans && !trans.scrub) return;
-  if (!trans && !startScrub(Math.sign(e.deltaY))) return;
-  trans.goal = Math.min(1, Math.max(0, trans.goal + e.deltaY / 700));
-  gsap.to(trans, {t: trans.goal, duration: .6, ease: 'power3.out', overwrite: true});
-  clearTimeout(settleTimer); settleTimer = setTimeout(settle, 160);
-}, {passive: true});
+  if (!tourOn) { tourOn = true; rooms.forEach(x => { x.tl?.kill(); rise(x, 0); }); }
+  if (tourAt !== r) { if (tourAt) rise(tourAt, 0); tourAt = r; hovered = r; }
+  stack.length = 1; trans = null;
+  if (f < Z_IN[0]) rise(r, 0); // a beat in the museum, the next room named
+  else if (f < Z_IN[1]) { rise(r, 0); trans = {tour: true, outer: stack[0], inner: r.view, t: inOut(phase(f, Z_IN))}; }
+  else if (f < Z_OUT[0]) { stack.push(r.view); rise(r, Math.min(phase(f, OPEN), 1 - phase(f, CLOSE))); }
+  else { rise(r, 0); trans = {tour: true, outer: stack[0], inner: r.view, t: 1 - inOut(phase(f, Z_OUT))}; }
+  syncTour();
+}
+let shown = null;
+function syncTour() { // words, nav and Back follow the view the scroll has landed on
+  const v = top(); if (v === shown) return; shown = v;
+  rooms.forEach(x => x.button.classList.toggle('on', x === tourAt));
+  updateText();
+}
+function scrollToUnit(u, jumpFirst) {
+  if (!lenis) return scrollTo(0, unitY(u));
+  if (jumpFirst != null) lenis.scrollTo(unitY(jumpFirst), {immediate: true}); // skip past rooms in between
+  lenis.scrollTo(unitY(u), {duration: 1.6, easing: inOut});
+}
+function visit(r) { const i = rooms.indexOf(r); scrollToUnit(INTRO + i + .64, INTRO + i + .02); }
+function back() {
+  if (stack.length > 2 || !tourOn) return go();
+  if (top().kind === 'room') scrollToUnit(INTRO + rooms.indexOf(top().room) + .999); // out to the museum, next room ahead
+}
+// Inside a layer the scroll holds still; scroll up (or Back, or Escape) to come out.
+addEventListener('wheel', e => { if (stack.length > 2 && !trans && e.deltaY < -8) go(); }, {passive: true});
 
 // ---- Render loop on GSAP's ticker, so tweens and frames share one clock.
 let dpr = 1;
@@ -294,6 +314,9 @@ function resize() { dpr = Math.min(devicePixelRatio, 2); cv.width = innerWidth *
 addEventListener('resize', resize); resize();
 const label = $('#label');
 gsap.ticker.add(() => {
+  tour();
+  const held = stack.length > 2; document.documentElement.classList.toggle('held', held); // inside a layer the page holds still
+  if (lenis) held ? lenis.isStopped || lenis.stop() : lenis.isStopped && lenis.start();
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(0, 0, cv.width, cv.height);
   if (trans) drawTransition(trans.t); else drawView(top(), frameOf(top()));
   const v = top();
@@ -304,6 +327,6 @@ gsap.ticker.add(() => {
   } else label.style.opacity = 0;
 });
 updateText();
-window.__onion = () => ({depth: stack.length - 1, view: top().kind, room: top().room?.id, hover: hovered?.id, transitioning: !!trans,
+window.__onion = () => ({tour: tourOn, at: tourAt?.id, depth: stack.length - 1, view: top().kind, room: top().room?.id, hover: hovered?.id, transitioning: !!trans,
   drops: Object.fromEntries(rooms.map(r => [r.id, r.set.layers.map(L => Math.round(L.drop))]))});
 window.__lh = () => layerHover;
