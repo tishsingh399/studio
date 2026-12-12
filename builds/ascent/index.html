@@ -21,7 +21,10 @@ nav{position:fixed;right:28px;top:50%;transform:translateY(-50%);display:flex;fl
 nav button{all:unset;cursor:pointer;width:10px;height:10px;border-radius:50%;border:1.5px solid currentColor;opacity:.55;transition:opacity .3s,background .3s;mix-blend-mode:difference;color:#fff}
 nav button[aria-current=true]{opacity:1;background:var(--clementine)}
 nav button:focus-visible{outline:2px solid var(--clementine-strong);outline-offset:4px}
-.alt{position:fixed;left:7vw;bottom:5vh;display:flex;align-items:baseline;gap:12px;mix-blend-mode:difference;color:#fff;pointer-events:none}
+.alt{position:fixed;left:7vw;bottom:5vh;display:flex;align-items:baseline;gap:12px;color:var(--paper);pointer-events:none;transition:color .6s}
+.alt{text-shadow:0 0 14px rgba(20,33,61,.7)}
+.alt.dark{color:var(--ink);text-shadow:0 0 14px rgba(244,236,220,.9)}
+.copy p{text-wrap:pretty}
 .alt b{font:400 40px/1 'Instrument Serif',Georgia,serif;font-variant-numeric:tabular-nums;min-width:4.2ch;text-align:right}
 .alt span{font-size:13px;opacity:.7}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:var(--ink);transition:opacity .8s;z-index:2}
@@ -287,11 +290,12 @@ async function start() {
     gl.uniform1f(U('uP'), p); gl.uniform1f(U('uTime'), now / 1000); gl.uniform1f(U('uVel'), S.vel); gl.uniform2f(U('uPar'), P.x, P.y);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-    for (const { r, el, f } of copies) { const q = (u - r.start) / r.len, o = clamp(Math.min(q / .3, (1 - q) / .2));
+    for (const { r, el, f } of copies) { const q = (u - r.start) / r.len, o = clamp(Math.min(q / .3, r === holds[holds.length - 1] ? 1 : (1 - q) / .2)); // the last line stays: the page ends on it
       el.style.visibility = o > 0 ? 'visible' : 'hidden';
       // text sits nearer than the painting: it drifts against the scroll and leans a little with the pointer
       el.style.transform = `translate(${(-P.x * 10).toFixed(1)}px, ${((.5 - q) * 70 - P.y * -8).toFixed(1)}px)`;
       if (reduced) el.style.opacity = o; else { f.a.setAttribute('intercept', (-9 + 10 * o).toFixed(3)); f.d.setAttribute('scale', ((1 - o) * 30).toFixed(2)); } }
+    document.querySelector('.alt').classList.toggle('dark', CONTENT.scenes[seg.id || (p < .5 ? seg.a : seg.b)]?.ink === 'dark' && seg.kind !== 'bridge');
     const alt = altitude(u); if (alt !== lastAlt) { altEl.textContent = alt.toLocaleString('en'); lastAlt = alt; }
     holds.forEach((r, i) => dots[i].setAttribute('aria-current', r === seg || seg.a === r.id));
     if (!reduced) { const w = {}; if (seg.kind === 'hold') w[seg.id] = 1; else { w[seg.a] = 1 - p; w[seg.b] = p; } fxDraw(dt, now / 1000, w, S.vel); }
