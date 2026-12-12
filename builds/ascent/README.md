@@ -1,0 +1,60 @@
+# Ascent
+
+2026-12-11 · capture: `capture.jpg` (a still), `road.jpg` (the whole scroll), `bridges.jpg` (the bridge films)
+Write-up: none yet
+
+![Ascent: a balloon sewn from old maps lifting off a rooftop](capture.jpg)
+
+## What it is
+A painted film you scroll. A hot-air balloon sewn from old maps lifts off a village roof, rises into cloud, rides out a storm, climbs above it into the stars and comes down on a hill at dawn. Scroll is the camera: every frame of every clip is tied to the scroll position, so you can push through it fast or crawl through a single lightning flash. An altitude counter climbs with you and falls again for the landing.
+
+It's an experiment in reaching the level of the best scroll-story sites with nothing but a single HTML file, raw WebGL and a stack of painted frames.
+
+## The one thing I learned
+Effects don't make a transition feel powerful, camera continuity does. The scenes started joined by dissolves and felt like slides. Making a short film that begins on the last frame of one clip and ends on the first frame of the next turned two separate paintings into one unbroken climb.
+
+![The two bridge films and the dawn clip, one frame per second](bridges.jpg)
+
+## How it's made
+
+**1. One painted world, fixed before anything was generated.** Mid-century gouache, flat matte colour, visible brush texture. A balloon in clementine orange (#ff8040) stitched from paper maps, deep ink blue, paper cream, and dotted map contour lines drifting through every sky. Empty sky top-left in every frame for the words. Writing this down first is what keeps five separate generations looking like one film.
+
+**2. Stills.** Nano Banana 3 in Higgsfield, 16:9 at 2k, about two tries per scene, picked against the same four checks: the style holds, the top-left is empty, the balloon reads, there's no stray text. Every prompt used the same template:
+
+> Single wide 16:9 MID-CENTURY GOUACHE ILLUSTRATION, flat matte colour fields, visible brush texture, NOT 3D, NOT photo, NOT anime. [scene + camera]. A hot-air balloon stitched from old paper maps, envelope painted clementine orange #ff8040. Dotted contour lines drift across the sky like map isobars. Generous empty flat sky upper-left for text. No gradients, no vignette, no text, no letters anywhere.
+
+The five chosen stills are in `stills/`.
+
+**3. Clips.** Seedance 2.0 (fast, 720p, 5 seconds, no audio), image-to-video from each still. One slow camera move per scene and one small motion only, so nothing melts:
+
+> Slow steady camera [rise / push / drift / tilt / descent], constant speed. Everything stays rigid and the flat gouache painting style holds exactly. Only one gentle motion: [clouds drift / rain falls / stars twinkle]. No cuts, no morphing, no new objects, no people, no text.
+
+**4. Bridges.** Two more Seedance clips with both a start and an end image: the last frame of scene 1 to the first frame of scene 2 (rooftop up into cloud), and the last frame of the storm to the first frame of the stars. The other two joins stay as shader burns: a rising dotted "tide" into the storm, and a "window" that closes on the stars and flies through into dawn.
+
+Seven clips in all, 121 frames each. About 94 credits on a $19 starter month.
+
+**5. Frames.** `frames.sh` cuts each clip into 1440px WebP frames with ffmpeg and cwebp and writes `frames/manifest.json`. The page loads every 32nd frame first, then fills in, always drawing the nearest frame it has, so it's watchable before everything has arrived.
+
+**6. The page.** One `index.html`, no libraries:
+- a damped smooth scroll (wheel sets a target, the page eases toward it)
+- one WebGL shader that shows a single film during holds and bridges, and blends two films during burns with a hashed dither pattern
+- scroll speed feeds the shader: a small zoom kick, a vertical motion blur and a faint colour split that swell and settle
+- the painting shifts slightly with the mouse, and the words drift at their own depth on top
+- the words soak in like ink through an SVG noise filter instead of fading
+- a play layer on a second canvas, one cast per scene: birds that scatter from the cursor on the rooftop, a cursor umbrella the rain splashes off in the storm, a dotted contour trail and click-to-throw shooting stars in the night, dandelion seeds you blow by moving the mouse at dawn, and a click anywhere fires the burner
+- press S for slow motion; reduced motion gets plain crossfades, no streaks and no play layer
+
+Everything that's words or order lives in the `CONTENT` block at the top: scenes, which transition joins them, and how long each one lasts.
+
+**What it borrowed.** The idea of scroll-scrubbed painted film with dithered burns came from studying [pear.no](https://pear.no/) closely. None of its art, films, fonts, words or code are here; the world, the story and the engine are my own.
+
+![The whole scroll, start to finish](road.jpg)
+
+## How to run
+Open it through any local server, for example:
+
+```bash
+python3 -m http.server
+```
+
+then go to http://localhost:8000. Desktop, and it needs a connection for the fonts. To swap in your own films, put mp4s in `source/clips/`, run `./frames.sh`, and edit `CONTENT.flow`.

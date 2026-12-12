@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ascent</title>
+<meta name="claude:search" content="A scroll-driven painted film. Scrolling lifts a hot-air balloon sewn from old maps from a rooftop through clouds, a storm and the stars to a dawn landing, with continuous camera bridges and dithered shader dissolves between gouache scenes, motion streaks when you scroll fast, and lines of text that soak in like ink. An altitude counter climbs as you scroll. Desktop experiment in the style of award-winning scroll storytelling sites.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14213d;--paper:#f4ecdc;--clementine:#ff8040;--clementine-strong:#f5631a}
+*{box-sizing:border-box;margin:0}
+html,body{background:var(--ink);color:var(--paper);font:16px/1.55 Inter,system-ui,sans-serif}
+#stage,#fx{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+#road{height:calc(var(--units) * 100vh + 100vh)}
+.copy{position:fixed;left:7vw;top:16vh;max-width:34rem;pointer-events:none;visibility:hidden;will-change:transform}
+.copy h2{font:400 clamp(44px,5.4vw,84px)/1.02 'Instrument Serif',Georgia,serif;letter-spacing:-.01em}
+.copy p{margin-top:18px;font-size:17px;max-width:24rem;opacity:.86}
+.copy[data-ink=dark]{color:var(--ink)}
+nav{position:fixed;right:28px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:14px}
+nav button{all:unset;cursor:pointer;width:10px;height:10px;border-radius:50%;border:1.5px solid currentColor;opacity:.55;transition:opacity .3s,background .3s;mix-blend-mode:difference;color:#fff}
+nav button[aria-current=true]{opacity:1;background:var(--clementine)}
+nav button:focus-visible{outline:2px solid var(--clementine-strong);outline-offset:4px}
+.alt{position:fixed;left:7vw;bottom:5vh;display:flex;align-items:baseline;gap:12px;mix-blend-mode:difference;color:#fff;pointer-events:none}
+.alt b{font:400 40px/1 'Instrument Serif',Georgia,serif;font-variant-numeric:tabular-nums;min-width:4.2ch;text-align:right}
+.alt span{font-size:13px;opacity:.7}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:var(--ink);transition:opacity .8s;z-index:2}
+#load span{font:400 28px 'Instrument Serif',Georgia,serif}
+#load.done{opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="load"><span>Inflating the balloon…</span></div>
+<canvas id="stage" aria-hidden="true"></canvas>
+<canvas id="fx" aria-hidden="true" style="pointer-events:none"></canvas>
+<div id="road"></div>
+<nav aria-label="Scenes"></nav>
+<div class="alt" aria-hidden="true"><b>0</b><span>metres up · click to fire the burner · S for slow motion</span></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs></defs></svg>
+
+<script>
+// ---- Words, scenes and the order they play in. Frames live in frames/<id>/f_001.webp…; counts come from frames/manifest.json.
+// flow: scene ids, and between them a transition: 'bridge' (a film from one scene's last frame to the next one's first,
+// frames/<a><b>/), 'tide' or 'window' (dither burns). A bridge whose frames are missing falls back to 'window'.
+// Scenes without frames are skipped.
+const CONTENT = {
+  scenes: {
+    '01': { ink: 'dark', windowAt: [.74, .66], title: 'Everything starts on the roof.', body: 'We sewed the balloon out of maps nobody needed any more.' },
+    '02': { ink: 'dark', title: 'Then the town goes white.', body: 'Inside a cloud there is no up. Only the sound of the burner.' },
+    '03': { windowAt: [.72, .3], title: 'Weather is the sky changing its mind.', body: 'Hold the basket. It passes.' },
+    '04': { windowAt: [.5, .62], title: 'Above it, the old maps make sense.', body: 'Stars were the first thing anyone drew a map of.' },
+    '05': { ink: 'dark', title: 'Down by morning.', body: 'A different hill. The same map, folded once more.' },
+  },
+  flow: ['01', 'bridge', '02', 'tide', '03', 'bridge', '04', 'window', '05'],
+  len: { hold: 1.6, bridge: 2.4, window: 2.2, tide: 2.6 },   // screen-heights per segment
+  topAltitude: 3200,                                         // metres shown at the stars
+  // windowAt: where the window burn closes in on the old scene, [x, y] from bottom-left, 0..1 (aim it at the subject)
+};
+</script>
+
+<script>
+{
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+
+// ---- Frame sequences: coarse-to-fine load order, nearest loaded frame wins.
+function coarseToFine(n) { const seen = new Set, out = []; for (let s = 32; s >= 1; s >>= 1) for (let i = 0; i < n; i += s) if (!seen.has(i)) { seen.add(i); out.push(i); } return out; }
+function sequence(id, count, onLand) {
+  const imgs = [], queue = coarseToFine(count); let active = 0;
+  const url = i => `frames/${id}/f_${String(i + 1).padStart(3, '0')}.webp`;
+  const pump = () => { while (active < 6 && queue.length) { const i = queue.shift(), im = new Image(); active++;
+    im.onload = () => { imgs[i] = im; active--; onLand?.(); pump(); }; im.onerror = () => { active--; pump(); }; im.src = url(i); } };
+  pump();
+  return { count, nearest(t) { const want = Math.round(t * (count - 1)); for (let d = 0; d < count; d++) { if (imgs[want - d]) return want - d; if (imgs[want + d]) return want + d; } return -1; }, img: i => imgs[i] };
+}
+
+// ---- WebGL: one fullscreen program, two textures, one progress uniform, plus scroll velocity and pointer for depth.
+const canvas = document.getElementById('stage'), gl = canvas.getContext('webgl', { antialias: false });
+const VS = `attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}`;
+const FS = `precision highp float;
+varying vec2 v; uniform sampler2D uA,uB; uniform vec2 uRes,uSA,uSB,uC,uPar; uniform float uP,uMode,uSimple,uCell,uTime,uVel;
+float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+float dith(float cov,vec2 px){return step(hash(floor(px/uCell)),cov);}
+// cover-fit with a 2% margin so pointer parallax never shows an edge
+vec2 cover(vec2 uv,vec2 img){float r=uRes.x/uRes.y,ir=img.x/img.y;vec2 s=r>ir?vec2(1.,ir/r):vec2(r/ir,1.);return (uv-.5)*s*.98+.5+uPar*.008;}
+vec4 A(vec2 uv){uv=cover(uv,uSA);return texture2D(uA,vec2(uv.x,1.-uv.y));}
+vec4 B(vec2 uv){uv=cover(uv,uSB);return texture2D(uB,vec2(uv.x,1.-uv.y));}
+vec4 scene(vec2 uv){
+  vec2 px=uv*uRes; vec4 b=B(uv);
+  if(uMode<-.5) return A(uv);                       // hold or bridge: one film
+  if(uSimple>.5) return mix(A(uv),b,smoothstep(0.,1.,uP));
+  if(uMode<.5){
+    // window burn: old scene shrinks into a window on its subject, camera flies through, dithers away
+    float s1=smoothstep(0.,.22,uP), s2=smoothstep(.22,.8,uP), s3=smoothstep(.72,1.,uP);
+    vec2 c=mix(vec2(.5),uC,s1);
+    vec2 hs=mix(vec2(.8),vec2(.11,.17),s1); hs=mix(hs,vec2(.85),s2*s2);
+    vec2 d=abs(px-c*uRes)-hs*uRes; float sd=max(d.x,d.y);
+    float band=70.*uCell/3.; float cov=1.-smoothstep(-band,band,sd+(noise(px/(14.*uCell))-.5)*band*1.6);
+    float z=1.+1.8*s2; vec2 dir=(uv-c)*.035*s2; vec4 a=vec4(0.);
+    for(int k=0;k<6;k++){a+=A(c+(uv-c)/(z*(1.+float(k)*.04*s2))+dir*float(k)*.15);} a/=6.;
+    return mix(b,a,dith(cov*(1.-s3),px));
+  }
+  // tide burn: dotted front rises from the bottom, soft shadow rides under it
+  float front=mix(-.3,1.3,uP);
+  float y=uv.y+(noise(vec2(px.x/(40.*uCell),uTime*.15))-.5)*.14;
+  float m=dith(smoothstep(front+.12,front-.12,y),px);
+  vec2 q=(uv-vec2(.32,front-.22))*vec2(1.,2.4); b.rgb*=1.-.6*exp(-dot(q,q)/.03);
+  return mix(A(uv),b,m);
+}
+void main(){
+  // scroll velocity: zoom kick, vertical streak, slight colour split
+  float s=clamp(abs(uVel),0.,2.5); vec2 uv=(v-.5)/(1.+.03*s)+.5;
+  if(s<.02){gl_FragColor=scene(uv);return;}
+  // tight spacing: reads as blur, not ghost copies
+  vec2 st=vec2(0.,sign(uVel)*s*.0022); vec3 c=vec3(0.);
+  for(int k=-2;k<=2;k++) c+=scene(uv+st*float(k)).rgb; c/=5.;
+  float r=scene(uv+vec2(s*.0009,0.)).r, bl=scene(uv-vec2(s*.0009,0.)).b;
+  gl_FragColor=vec4(mix(c,vec3(r,c.g,bl),.4),1.);
+}`;
+function compile(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+const prog = gl.createProgram(); gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog);
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+const U = n => gl.getUniformLocation(prog, n);
+[0, 1].forEach(i => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  for (const [k, val] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, val); });
+gl.uniform1i(U('uA'), 0); gl.uniform1i(U('uB'), 1); gl.uniform1f(U('uSimple'), reduced ? 1 : 0);
+const bound = ['', '']; // "film:frame" per texture unit, so we only upload when the frame changes
+function bind(unit, seq, t, key) {
+  const i = seq.nearest(t); if (i < 0) return; const k = key + ':' + i; if (bound[unit] === k) return; bound[unit] = k;
+  const im = seq.img(i); gl.activeTexture(gl.TEXTURE0 + unit); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+  gl.uniform2f(U(unit ? 'uSB' : 'uSA'), im.naturalWidth, im.naturalHeight);
+}
+
+// ---- Ink reveal: noise threshold soaks the text in, displacement settles to zero.
+const defs = document.querySelector('svg defs');
+function inkFilter(n) {
+  defs.insertAdjacentHTML('beforeend', `<filter id="ink${n}" x="-10%" y="-20%" width="120%" height="140%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="3" seed="${n + 3}" result="n"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.4 0 0 0 0" result="na"/>
+    <feComponentTransfer in="na" result="mask"><feFuncA type="linear" slope="10" intercept="-9"/></feComponentTransfer>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="30" xChannelSelector="R" yChannelSelector="G" result="d"/>
+    <feComposite in="d" in2="mask" operator="in"/></filter>`);
+  const f = defs.lastElementChild;
+  return { a: f.querySelector('feFuncA'), d: f.querySelector('feDisplacementMap') };
+}
+
+async function start() {
+  const loadEl = document.querySelector('#load span');
+  let manifest = {};
+  try { manifest = await (await fetch('frames/manifest.json')).json(); } catch (e) { loadEl.textContent = 'No frames yet. Run frames.sh.'; return; }
+
+  // resolve the flow against the frames that exist
+  const flow = [];
+  CONTENT.flow.forEach((f, i) => {
+    if (CONTENT.scenes[f]) { if (manifest[f] > 0) flow.push({ kind: 'hold', id: f, s: CONTENT.scenes[f] }); return; }
+    const a = CONTENT.flow[i - 1], b = CONTENT.flow[i + 1];
+    if (!(manifest[a] > 0 && manifest[b] > 0)) return;
+    const kind = f === 'bridge' && !(manifest[a + b] > 0) ? 'window' : f;
+    flow.push({ kind, a, b, id: kind === 'bridge' ? a + b : null });
+  });
+  if (!flow.length) { loadEl.textContent = 'No frames yet. Run frames.sh.'; return; }
+
+  // films and loader: the first film's coarse set gates the reveal (real progress)
+  const films = {}, first = flow[0].id, firstCoarse = Math.ceil(manifest[first] / 32) + 1; let landed = 0;
+  for (const r of flow) if (r.id && !films[r.id]) films[r.id] = sequence(r.id, manifest[r.id], r.id === first ? () => {
+    landed++; loadEl.textContent = `Inflating the balloon… ${Math.min(landed, firstCoarse)} / ${firstCoarse}`;
+    if (landed === firstCoarse) document.getElementById('load').classList.add('done'); } : null);
+
+  // road in screen-heights
+  let acc = 0; for (const r of flow) { r.start = acc; r.len = CONTENT.len[r.kind]; acc = r.end = acc + r.len; }
+  document.documentElement.style.setProperty('--units', acc);
+  // a scene's film plays across its hold and any burns touching it; a bridge takes over its own segment
+  const life = {}; flow.forEach((r, i) => { if (r.kind !== 'hold') return; let s = r.start, e = r.end;
+    if (flow[i - 1] && flow[i - 1].kind !== 'bridge' && flow[i - 1].kind !== 'hold') s = flow[i - 1].start;
+    if (flow[i + 1] && flow[i + 1].kind !== 'bridge' && flow[i + 1].kind !== 'hold') e = flow[i + 1].end; life[r.id] = [s, e]; });
+  const filmT = (id, u) => clamp((u - life[id][0]) / (life[id][1] - life[id][0]));
+
+  // copy with ink filters and its own depth
+  const holds = flow.filter(r => r.kind === 'hold');
+  const copies = holds.map((r, n) => { const el = document.createElement('div'); el.className = 'copy'; if (r.s.ink) el.dataset.ink = r.s.ink;
+    el.innerHTML = '<h2></h2><p></p>'; el.querySelector('h2').textContent = r.s.title; el.querySelector('p').textContent = r.s.body;
+    if (!reduced) el.style.filter = `url(#ink${n})`; document.body.append(el); return { r, el, f: inkFilter(n) }; });
+  const nav = document.querySelector('nav');
+  const dots = holds.map(r => { const b = document.createElement('button'); b.setAttribute('aria-label', r.s.title); b.onclick = () => go(r.start + r.len * .5); nav.append(b); return b; });
+
+  // altitude: rises to the stars, falls back for the landing
+  const altEl = document.querySelector('.alt b'), top = holds.find(r => r.id === '04') || holds[holds.length - 1];
+  const altitude = u => Math.round(CONTENT.topAltitude * (u < top.start ? Math.sin(Math.PI / 2 * u / top.start) : u < top.end ? 1 : clamp(1 - (u - top.end) / (acc - top.end))) / 10) * 10;
+
+  // smooth scroll: wheel sets a target, a damped loop chases it
+  const S = { target: scrollY, current: scrollY, k: 9, vel: 0, hijack: !reduced && !matchMedia('(pointer: coarse)').matches };
+  const maxY = () => document.documentElement.scrollHeight - innerHeight;
+  if (S.hijack) addEventListener('wheel', e => { if (e.ctrlKey) return; e.preventDefault();
+    const m = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1; S.target = clamp(S.target + e.deltaY * m, 0, maxY()); }, { passive: false });
+  addEventListener('scroll', () => { if (Math.abs(scrollY - Math.round(S.current)) > 2) S.target = scrollY; }, { passive: true });
+  addEventListener('keydown', e => { if (e.key === 's' || e.key === 'S') S.k = S.k === 9 ? .9 : 9; });
+  const go = u => { S.target = clamp(u * innerHeight, 0, maxY()); };
+  window.ASCENT = { go, jump(u) { go(u); S.current = S.target; scrollTo(0, S.current); }, road: flow };
+
+  // pointer parallax, eased
+  const P = { x: 0, y: 0, tx: 0, ty: 0 };
+  if (!reduced) addEventListener('pointermove', e => { P.tx = e.clientX / innerWidth * 2 - 1; P.ty = 1 - e.clientY / innerHeight * 2; }, { passive: true });
+
+
+  // ---- Fun layer: small lives on top of the painting, one cast per scene, all playing with the pointer.
+  const fx = document.getElementById('fx'), cx = fx.getContext('2d'), rnd = (a, b) => a + Math.random() * (b - a);
+  const F = { birds: [], rain: [], seeds: [], sparks: [], trail: [], shoot: [], mx: -1e4, my: -1e4, wx: 0, wy: 0 };
+  for (let i = 0; i < 16; i++) F.birds.push({ x: rnd(0, innerWidth), y: rnd(.08, .5) * innerHeight, s: rnd(1, 1.9), ph: rnd(0, 6), vx: rnd(30, 60), vy: 0 });
+  for (let i = 0; i < 260; i++) F.rain.push({ x: rnd(0, innerWidth * 1.3), y: rnd(-1, 1) * innerHeight, v: rnd(700, 1100) });
+  for (let i = 0; i < 44; i++) F.seeds.push({ x: rnd(0, innerWidth), y: rnd(0, innerHeight), vx: rnd(8, 25), vy: rnd(-20, -6), r: rnd(.7, 1.3), ph: rnd(0, 6) });
+  if (!reduced) {
+    addEventListener('pointermove', e => {
+      if (F.mx > -1e3) { F.wx += (e.clientX - F.mx) * 6; F.wy += (e.clientY - F.my) * 6; }
+      F.mx = e.clientX; F.my = e.clientY;
+      const l = F.trail[F.trail.length - 1]; if (!l || Math.hypot(l.x - F.mx, l.y - F.my) > 14) F.trail.push({ x: F.mx, y: F.my, t: 0 });
+    }, { passive: true });
+    addEventListener('click', e => {
+      for (let i = 0; i < 44; i++) F.sparks.push({ x: e.clientX, y: e.clientY, vx: rnd(-90, 90), vy: rnd(-340, -100), t: 0, life: rnd(.8, 1.6), r: rnd(2.5, 5.5), c: Math.random() < .7 ? '#ff8040' : '#f4ecdc' });
+      if (F.night > .5) F.shoot.push({ x: e.clientX, y: e.clientY, vx: rnd(500, 800) * (Math.random() < .5 ? -1 : 1), vy: rnd(120, 260), t: 0 });
+    });
+  }
+  function fxDraw(dt, now, w, vel) {
+    const W = innerWidth, H = innerHeight, lift = vel * H * dt * .5; // things drift against the scroll, so they feel nearer than the painting
+    cx.clearRect(0, 0, W, H); F.night = w['04'] || 0; F.wx *= Math.exp(-3 * dt); F.wy *= Math.exp(-3 * dt);
+    const near = (x, y, r) => { const dx = x - F.mx, dy = y - F.my, d = Math.hypot(dx, dy); return d < r ? [dx / (d || 1), dy / (d || 1), 1 - d / r] : null; };
+    // birds: rooftop and clouds; they scatter from the pointer
+    const wb = (w['01'] || 0) + (w['02'] || 0);
+    cx.strokeStyle = '#14213d'; cx.lineWidth = 2; cx.lineCap = 'round';
+    for (const b of F.birds) { const n = near(b.x, b.y, 150); if (n) { b.vx += n[0] * 900 * n[2] * dt; b.vy += n[1] * 900 * n[2] * dt; }
+      b.vx += (45 * b.s - b.vx) * .8 * dt; b.vy *= Math.exp(-2 * dt); b.x += b.vx * dt; b.y += b.vy * dt - lift;
+      if (b.x > W + 40) b.x = -40; if (b.x < -40) b.x = W + 40; if (b.y < -40) b.y = H * .5; if (b.y > H + 40) b.y = 0;
+      if (wb < .01) continue; const f = Math.sin(now * (7 + 6 * (n ? n[2] : 0)) + b.ph) * 4 * b.s, s = 8 * b.s;
+      cx.globalAlpha = wb * .75; cx.beginPath(); cx.moveTo(b.x - s, b.y - f); cx.quadraticCurveTo(b.x - s * .4, b.y - 2, b.x, b.y); cx.quadraticCurveTo(b.x + s * .4, b.y - 2, b.x + s, b.y - f); cx.stroke(); }
+    // rain: storm; the pointer is an umbrella
+    const wr = w['03'] || 0;
+    if (wr > .01) { cx.strokeStyle = '#dce8ff'; cx.lineWidth = 1.2; cx.globalAlpha = wr * .5; cx.beginPath();
+      for (const r of F.rain) { r.y += r.v * dt - lift * 2; r.x -= .18 * r.v * dt;
+        const n = near(r.x, r.y, 70); if (n && r.y < F.my) { for (let k = 0; k < 2; k++) F.sparks.push({ x: r.x, y: r.y, vx: rnd(-90, 90), vy: rnd(-120, -40), t: 0, life: .45, r: 1.8, c: '#dce8ff', g: 1 }); r.y = H + 1; }
+        if (r.y > H || r.x < -20) { r.y = rnd(-120, 0); r.x = rnd(0, W * 1.3); }
+        cx.moveTo(r.x, r.y); cx.lineTo(r.x + .18 * 22, r.y - 22); }
+      cx.stroke(); cx.globalAlpha = wr * .7; cx.lineWidth = 1.8; cx.setLineDash([4, 6]); cx.beginPath(); cx.arc(F.mx, F.my, 70, Math.PI * 1.08, Math.PI * 1.92); cx.stroke(); cx.setLineDash([]); }
+    // stars: the pointer draws a dotted contour line; clicks throw shooting stars
+    const wn = w['04'] || 0; cx.fillStyle = '#f4ecdc';
+    F.trail = F.trail.filter(t => (t.t += dt) < 1.4);
+    if (wn > .01) for (const t of F.trail) { cx.globalAlpha = wn * (1 - t.t / 1.4) * .9; cx.beginPath(); cx.arc(t.x, t.y, 2.2, 0, 7); cx.fill(); }
+    F.shoot = F.shoot.filter(s => (s.t += dt) < 1.1);
+    for (const s of F.shoot) { s.x += s.vx * dt; s.y += s.vy * dt; const g = cx.createLinearGradient(s.x, s.y, s.x - s.vx * .25, s.y - s.vy * .25);
+      g.addColorStop(0, 'rgba(244,236,220,.95)'); g.addColorStop(1, 'rgba(244,236,220,0)'); cx.globalAlpha = wn * (1 - s.t / 1.1); cx.strokeStyle = g; cx.lineWidth = 2;
+      cx.beginPath(); cx.moveTo(s.x, s.y); cx.lineTo(s.x - s.vx * .25, s.y - s.vy * .25); cx.stroke(); }
+    // seeds: dawn; move the mouse through them to blow them
+    const wd = w['05'] || 0;
+    for (const d of F.seeds) { const n = near(d.x, d.y, 180); if (n) { d.vx += F.wx * n[2] * dt * .4; d.vy += F.wy * n[2] * dt * .4; }
+      d.vx += (16 - d.vx) * .5 * dt; d.vy += (-12 - d.vy) * .5 * dt; d.x += (d.vx + Math.sin(now + d.ph) * 10) * dt; d.y += d.vy * dt - lift;
+      if (d.x > W + 20) d.x = -20; if (d.x < -20) d.x = W + 20; if (d.y < -20) d.y = H + 20; if (d.y > H + 20) d.y = -20;
+      if (wd < .01) continue; cx.globalAlpha = wd * .85; cx.strokeStyle = '#fffaf0'; cx.lineWidth = 1.1; cx.beginPath();
+      cx.moveTo(d.x, d.y); cx.lineTo(d.x - 4 * d.r, d.y + 10 * d.r);
+      for (let k = 0; k < 7; k++) { const a = Math.PI * (1.1 + k * .13); cx.moveTo(d.x, d.y); cx.lineTo(d.x + Math.cos(a) * 7 * d.r, d.y + Math.sin(a) * 7 * d.r); } cx.stroke(); }
+    // sparks: the burner, everywhere; also rain splashes
+    F.sparks = F.sparks.filter(p => (p.t += dt) < p.life);
+    for (const p of F.sparks) { p.vy += (p.g ? 500 : -60) * dt; p.vx *= Math.exp(-1.5 * dt); p.x += p.vx * dt + (p.g ? 0 : Math.sin(now * 20 + p.r * 9) * .6); p.y += p.vy * dt;
+      cx.globalAlpha = 1 - p.t / p.life; cx.fillStyle = p.c; cx.beginPath(); cx.arc(p.x, p.y, p.r * (1 - .5 * p.t / p.life), 0, 7); cx.fill(); }
+    cx.globalAlpha = 1;
+  }
+
+  const resize = () => { const dpr = Math.min(devicePixelRatio, 2); canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+    gl.viewport(0, 0, canvas.width, canvas.height); gl.uniform2f(U('uRes'), canvas.width, canvas.height); gl.uniform1f(U('uCell'), 3 * dpr);
+    fx.width = innerWidth * dpr; fx.height = innerHeight * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  addEventListener('resize', resize); resize();
+
+  let last = performance.now(), lastAlt = -1;
+  const frame = now => {
+    const dt = Math.min(.05, (now - last) / 1000) || .016; last = now;
+    const prev = S.current;
+    if (S.hijack) { S.current += (S.target - S.current) * (1 - Math.exp(-S.k * dt)); if (Math.abs(S.target - S.current) < .1) S.current = S.target; scrollTo(0, S.current); }
+    else S.current = scrollY;
+    // velocity in screen-heights per second, eased so streaks swell and settle instead of flickering
+    const v = reduced ? 0 : (S.current - prev) / innerHeight / dt; S.vel += (v - S.vel) * (1 - Math.exp(-10 * dt));
+    P.x += (P.tx - P.x) * (1 - Math.exp(-4 * dt)); P.y += (P.ty - P.y) * (1 - Math.exp(-4 * dt));
+
+    const u = S.current / innerHeight, seg = flow.find(r => u < r.end) || flow[flow.length - 1], p = clamp((u - seg.start) / seg.len);
+    if (seg.kind === 'hold') { bind(0, films[seg.id], filmT(seg.id, u), seg.id); gl.uniform1f(U('uMode'), -1); }
+    else if (seg.kind === 'bridge') { bind(0, films[seg.id], p, seg.id); gl.uniform1f(U('uMode'), -1); }
+    else { bind(0, films[seg.a], filmT(seg.a, u), seg.a); bind(1, films[seg.b], filmT(seg.b, u), seg.b);
+      gl.uniform1f(U('uMode'), seg.kind === 'window' ? 0 : 1); const wc = CONTENT.scenes[seg.a].windowAt || [.5, .5]; gl.uniform2f(U('uC'), wc[0], wc[1]); }
+    gl.uniform1f(U('uP'), p); gl.uniform1f(U('uTime'), now / 1000); gl.uniform1f(U('uVel'), S.vel); gl.uniform2f(U('uPar'), P.x, P.y);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    for (const { r, el, f } of copies) { const q = (u - r.start) / r.len, o = clamp(Math.min(q / .3, (1 - q) / .2));
+      el.style.visibility = o > 0 ? 'visible' : 'hidden';
+      // text sits nearer than the painting: it drifts against the scroll and leans a little with the pointer
+      el.style.transform = `translate(${(-P.x * 10).toFixed(1)}px, ${((.5 - q) * 70 - P.y * -8).toFixed(1)}px)`;
+      if (reduced) el.style.opacity = o; else { f.a.setAttribute('intercept', (-9 + 10 * o).toFixed(3)); f.d.setAttribute('scale', ((1 - o) * 30).toFixed(2)); } }
+    const alt = altitude(u); if (alt !== lastAlt) { altEl.textContent = alt.toLocaleString('en'); lastAlt = alt; }
+    holds.forEach((r, i) => dots[i].setAttribute('aria-current', r === seg || seg.a === r.id));
+    if (!reduced) { const w = {}; if (seg.kind === 'hold') w[seg.id] = 1; else { w[seg.a] = 1 - p; w[seg.b] = p; } fxDraw(dt, now / 1000, w, S.vel); }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+start();
+}
+</script>
+</body>
+</html>
