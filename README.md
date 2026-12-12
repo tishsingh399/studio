@@ -6,7 +6,7 @@ Things I make, one folder each, with what I learned making them. Creative code, 
 
 | Build | What I learned | Write-up |
 |---|---|---|
-| [India, in Pieces](builds/india-in-pieces/) | Bake blur once at load, never every frame, or hover stutters | soon |
+| [Andar, a museum of India](builds/andar/) | Bake blur once at load, never every frame, or hover stutters | soon |
 | [Ascent, a painted scroll film](builds/ascent/) | Camera continuity, not effects, is what makes a transition feel powerful | soon |
 | [The atelier, a 360° room](builds/atelier-360/) | A panorama's left and right edges must match, or the seam shows every time you turn | soon |
 | [Marble Loop](builds/marble-loop/) | Each piece has to start a little lower than the last, or marbles stall on invisible lips | soon |

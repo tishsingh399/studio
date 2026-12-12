@@ -209,7 +209,7 @@ function updateText() {
   gsap.killTweensOf(parts);
   gsap.to(parts, {opacity: 0, y: -6, duration: motion.matches ? 0 : .18, ease: 'power2.in', onComplete: () => {
     const t = v.kind === 'museum' ? {name: museum.title, text: museum.line}
-      : v.kind === 'room' ? {name: v.room.name, text: v.room.text + (v.room.set.single ? '' : ' Point at it to take it apart, then click a layer to go into it.')}
+      : v.kind === 'room' ? {name: v.room.name, text: v.room.text + (v.room.set.single ? '' : ' Point at it to open it up, then click a layer to go inside.')}
       : v.kind === 'layer' ? {name: v.room.cut?.names?.[v.k] ?? v.room.name, text: `${v.room.name}. One layer, on its own.`}
       : v.room.inside;
     $('#title').textContent = t.name; $('#line').textContent = t.text;
@@ -224,7 +224,7 @@ function updateText() {
 $('#back').onclick = () => go();
 addEventListener('keydown', e => { if (e.key === 'Escape') go(); });
 
-// ---- Pointer: hover takes a room apart; click goes one layer in.
+// ---- Pointer: hover opens a room into its layers; click goes one layer in.
 function hit(e) {
   const v = top(); if (trans) return null;
   const f = frameOf(v), x = (e.clientX - f.x) / f.s, y = (e.clientY - f.y) / f.s;

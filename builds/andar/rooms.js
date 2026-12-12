@@ -1,8 +1,8 @@
 // Words and pictures only. Room text comes from the earlier museum plan; nothing here is a historical claim.
 // poly: the room's outline on museum.webp, in that image's pixels (1152 x 864).
 export const museum = {
-  title: 'India, in Pieces',
-  line: 'Point at a room to take it apart. Click to go in.',
+  title: 'Andar',
+  line: 'Andar is Hindi for “inside”. Point at a room to open it up, then click to go in.',
   image: 'assets/museum.webp',
 };
 
