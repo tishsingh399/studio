@@ -20,40 +20,49 @@ html,body{background:var(--ink);color:var(--paper);font:16px/1.55 Inter,system-u
 .copy p{margin-top:18px;font-size:17px;max-width:24rem;opacity:.86}
 .copy[data-ink=dark]{color:var(--ink)}
 nav{position:fixed;right:5vw;color:var(--paper);transition:color .6s;filter:drop-shadow(0 0 6px rgba(20,33,61,.7))}
-nav{bottom:5vh;width:240px;height:70px}
+nav{bottom:4vh;right:auto;left:50%;translate:-50% 0;width:240px;height:70px}
 nav.dark{color:var(--ink);filter:drop-shadow(0 0 6px rgba(244,236,220,.9))}
 nav svg{position:absolute;inset:0;overflow:visible;pointer-events:none}
 nav button{all:unset;position:absolute;cursor:pointer;width:10px;height:10px;margin:-6.5px 0 0 -6.5px;border-radius:50%;border:1.5px solid currentColor;transition:background .3s,transform .3s}
 nav button:hover{transform:scale(1.4)}
 nav button[aria-current=true]{background:currentColor}
-.alt b{display:inline-block}
+.cue{position:fixed;left:50%;bottom:13vh;transform:translateX(-50%);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);background:rgba(244,236,220,.85);padding:9px 16px;border-radius:999px;pointer-events:none;transition:opacity .5s;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{translate:0 -3px}}
+@media (prefers-reduced-motion:reduce){.cue{animation:none}}
 nav button:focus-visible{outline:2px solid var(--clementine-strong);outline-offset:4px}
 .alt{position:fixed;left:7vw;bottom:5vh;display:flex;align-items:baseline;gap:12px;color:var(--paper);pointer-events:none;transition:color .6s}
 .alt{text-shadow:0 0 14px rgba(20,33,61,.7)}
 .alt.dark{color:var(--ink);text-shadow:0 0 14px rgba(244,236,220,.9)}
 .copy p{text-wrap:pretty}
+.alt i{font-style:normal;transition:opacity .5s}.alt i.gone{opacity:0}
 .alt b{font:400 40px/1 'Instrument Serif',Georgia,serif;font-variant-numeric:tabular-nums;min-width:4.2ch;text-align:right}
-.alt span{font-size:13px;opacity:.7}
+.alt span{font-size:13px;opacity:.9}
+.alt{padding:10px 16px 10px 4px;border-radius:14px;background:radial-gradient(closest-side,rgba(20,33,61,.32),transparent);transition:color .6s,opacity .5s}
+.alt.dark{background:radial-gradient(closest-side,rgba(244,236,220,.5),transparent)}
 html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!important}
-.end{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;text-align:center;color:var(--ink);visibility:hidden;pointer-events:none}
+.veil{position:fixed;inset:0;background:var(--paper);opacity:0;pointer-events:none;z-index:1}
+.end{position:fixed;inset:0;display:grid;place-content:start center;padding-top:15vh;justify-items:center;gap:18px;text-align:center;color:var(--ink);visibility:hidden;pointer-events:none}
 .end h2{font:400 clamp(48px,6vw,96px)/1 'Instrument Serif',Georgia,serif}
 .end p{font-size:17px;opacity:.8;max-width:26rem}
-.end button{all:unset;pointer-events:auto;cursor:pointer;margin-top:10px;padding:12px 26px;border-radius:999px;background:var(--clementine);color:var(--ink);font-weight:500;transition:transform .2s}
-.end button:hover{transform:translateY(-2px)}
+.end button{all:unset;pointer-events:auto;cursor:pointer;margin-top:4px;padding:6px 2px;color:var(--ink);font-weight:500;border-bottom:1.5px solid var(--clementine);transition:color .2s}
+.end button:hover{color:var(--clementine-strong)}
 .end button:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
-#load{position:fixed;inset:0;display:grid;place-items:center;background:var(--ink);transition:opacity .8s;z-index:2}
-#load span{font:400 28px 'Instrument Serif',Georgia,serif}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:var(--ink);transition:opacity .9s;z-index:2;overflow:hidden}
+#load::before{content:'';position:absolute;inset:-40px;background:url(frames/01/f_001.webp) center/cover;filter:blur(22px) saturate(.9);opacity:.85}
+#load span{position:relative;font:500 12px/1 Inter,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--ink);background:rgba(244,236,220,.82);padding:10px 16px;border-radius:999px;font-variant-numeric:tabular-nums}
 #load.done{opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
-<div id="load"><span>Inflating the balloon…</span></div>
+<div id="load"><span>Inflating the balloon 0%</span></div>
 <canvas id="stage" aria-hidden="true"></canvas>
 <canvas id="fx" aria-hidden="true" style="pointer-events:none"></canvas>
 <div id="road"></div>
 <nav aria-label="Scenes"></nav>
+<div class="veil"></div>
 <div class="end"><h2>Folded away.</h2><p>The balloon packs into its basket until the next clear morning.</p><button type="button">Fly again</button></div>
-<div class="alt" aria-hidden="true"><b>0</b><span>metres up · click to fire the burner</span></div>
+<div class="cue" aria-hidden="true">Scroll to lift off</div>
+<div class="alt" aria-hidden="true"><b>0</b><span>metres up<i> · click to fire the burner</i></span></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs></defs></svg>
 
 <script>
@@ -116,9 +125,9 @@ vec4 scene(vec2 uv){
   if(uMode<-.5) return A(uv);                       // hold or bridge: one film
   if(uMode>2.5){
     // melt: each column of the painting drips down at its own speed and leaves bare paper behind
-    float drop=uSimple>.5?uP*1.2:uP*uP*(1.+noise(vec2(px.x/(70.*uCell),1.7))*1.1+pow(noise(vec2(px.x/(9.*uCell),4.2)),4.)*1.4); // broad sag plus a few thin drips
-    vec2 w=uv+vec2((noise(vec2(uv.y*6.,uTime*.2))-.5)*.02*uP,drop);
-    float top=w.y, e=exp(-pow((top-1.)/.025,2.)); vec4 a=A(w); a.rgb*=1.-.3*e;
+    float drop=uSimple>.5?uP*.5:uP*uP*(.32+noise(vec2(px.x/(70.*uCell),1.7))*.22+pow(noise(vec2(px.x/(9.*uCell),4.2)),4.)*.5); // the sky drips away, the hill and basket stay
+    float top=uv.y+drop, e=exp(-pow((top-1.)/.025,2.));
+    vec4 a=A(uv+vec2((noise(vec2(uv.y*6.,uTime*.2))-.5)*.02*uP,e*.012)); a.rgb*=1.-.3*e; // paint stays put; only its wet edge sags
     return mix(a,vec4(.957,.925,.863,1.),smoothstep(.985,1.01,top));
   }
   if(uSimple>.5) return mix(A(uv),b,smoothstep(0.,1.,uP));
@@ -126,10 +135,10 @@ vec4 scene(vec2 uv){
     // ring: a noisy circle bursts out of the subject with a hot rim; inside is the next scene
     vec2 asp=vec2(uRes.x/uRes.y,1.), c=uC; float d=length((uv-c)*asp), ang=atan(uv.y-c.y,(uv.x-c.x)*asp.x); // noise is sampled on a circle below so there's no seam where atan wraps
     float R=mix(-.08,1.7,smoothstep(0.,1.,uP))+(noise(vec2(cos(ang),sin(ang))*1.6+vec2(7.,uTime*.25))-.5)*.16+(noise(px/(26.*uCell))-.5)*.05;
-    float k=(d-R)/.035, rim=exp(-k*k), halo=exp(-pow((d-R)/.2,2.));
-    vec4 a=A(c+(uv-c)*(1.-.05*rim)); vec4 bb=B(c+(uv-c)/(1.15-.15*uP));
-    float inside=smoothstep(.03,-.03,d-R); vec4 r=mix(a,bb,dith(inside,px));
-    r.rgb=r.rgb*(1.-.25*rim)+ember(rim,px)*.75+vec3(1.,.62,.3)*halo*.12*(1.-uP);
+    float halo=exp(-pow((d-R)/.2,2.));
+    float inside=smoothstep(.1,-.1,d-R), e=edge(inside);
+    vec4 a=A(c+(uv-c)*(1.-.04*e)); vec4 bb=B(c+(uv-c)/(1.15-.15*uP));
+    vec4 r=mix(a,bb,dith(inside,px)); r.rgb=r.rgb*(1.-.3*e)+ember(e,px)*.9+vec3(1.,.62,.3)*halo*.08*(1.-uP);
     return r;
   }
   if(uMode<.5){
@@ -153,12 +162,12 @@ vec4 scene(vec2 uv){
 }
 void main(){
   // scroll velocity: zoom kick, vertical streak, slight colour split
-  float s=clamp(abs(uVel),0.,2.5); vec2 uv=(v-.5)/(1.+.03*s)+.5;
+  float s=clamp((abs(uVel)-3.)*.5,0.,2.); vec2 uv=(v-.5)/(1.+.02*s)+.5; // normal scrolling (~2 screens/s) stays sharp
   if(s<.02){gl_FragColor=vec4(paper(scene(uv).rgb,v),1.);return;}
   // tight spacing: reads as blur, not ghost copies
   vec2 st=vec2(0.,sign(uVel)*s*.0022); vec3 c=vec3(0.);
   for(int k=-2;k<=2;k++) c+=scene(uv+st*float(k)).rgb; c/=5.;
-  float r=scene(uv+vec2(s*.0009,0.)).r, bl=scene(uv-vec2(s*.0009,0.)).b;
+  float cs=min(s*.0004,.0007); float r=scene(uv+vec2(cs,0.)).r, bl=scene(uv-vec2(cs,0.)).b;
   gl_FragColor=vec4(paper(mix(c,vec3(r,c.g,bl),.4),v),1.);
 }`;
 function compile(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
@@ -182,7 +191,7 @@ function inkFilter(n) {
   defs.insertAdjacentHTML('beforeend', `<filter id="ink${n}" x="-10%" y="-20%" width="120%" height="140%">
     <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="3" seed="${n + 3}" result="n"/>
     <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.4 0 0 0 0" result="na"/>
-    <feComponentTransfer in="na" result="mask"><feFuncA type="linear" slope="10" intercept="-9"/></feComponentTransfer>
+    <feComponentTransfer in="na" result="mask"><feFuncA type="linear" slope="3" intercept="1"/></feComponentTransfer>
     <feDisplacementMap in="SourceGraphic" in2="n" scale="30" xChannelSelector="R" yChannelSelector="G" result="d"/>
     <feComposite in="d" in2="mask" operator="in"/></filter>`);
   const f = defs.lastElementChild;
@@ -209,7 +218,7 @@ async function start() {
   // films and loader: the first film's coarse set gates the reveal (real progress)
   const films = {}, first = flow[0].id, firstCoarse = Math.ceil(manifest[first] / 32) + 1; let landed = 0;
   for (const r of flow) if (r.id && !films[r.id]) films[r.id] = sequence(r.id, manifest[r.id], r.id === first ? () => {
-    landed++; loadEl.textContent = `Inflating the balloon… ${Math.min(landed, firstCoarse)} / ${firstCoarse}`;
+    landed++; loadEl.textContent = `Inflating the balloon ${Math.round(100 * Math.min(landed, firstCoarse) / firstCoarse)}%`;
     if (landed === firstCoarse) document.getElementById('load').classList.add('done'); } : null);
 
   // road in screen-heights
@@ -230,7 +239,7 @@ async function start() {
   const dots = holds.map(r => { const b = document.createElement('button'); b.setAttribute('aria-label', r.s.title); b.title = r.s.title; b.onclick = () => go(r.start + r.len * .5); nav.append(b); return b; });
 
   // altitude: rises to the stars, falls back for the landing
-  const altEl = document.querySelector('.alt b'), top = holds.find(r => r.id === '04') || holds[holds.length - 1];
+  const cueEl = document.querySelector('.cue'), altEl = document.querySelector('.alt b'), top = holds.find(r => r.id === '04') || holds[holds.length - 1];
   const altitude = u => Math.round(CONTENT.topAltitude * (u < top.start ? Math.sin(Math.PI / 2 * u / top.start) : u < top.end ? 1 : clamp(1 - (u - top.end) / (acc - top.end))) / 10) * 10;
 
   // ---- Route map: the whole climb drawn as a stitched line; each stop is a scene, the orange dot is you.
@@ -245,13 +254,18 @@ async function start() {
   const lenis = !reduced && window.Lenis ? new Lenis({ lerp: .12, autoRaf: false }) : null, S = { current: scrollY, vel: 0, slow: false };
   addEventListener('keydown', e => { if ((e.key === 's' || e.key === 'S') && lenis) { S.slow = !S.slow; lenis.options.lerp = S.slow ? .012 : .12; } });
   const go = (u, duration = 2.4) => lenis ? lenis.scrollTo(u * innerHeight, { duration }) : scrollTo({ top: u * innerHeight, behavior: reduced ? 'auto' : 'smooth' });
-  window.ASCENT = { go, jump(u) { lenis ? lenis.scrollTo(u * innerHeight, { immediate: true, force: true }) : scrollTo(0, u * innerHeight); }, road: flow, lenis };
+  window.ASCENT = { go, jump(u) { S.calm = true; lenis ? lenis.scrollTo(u * innerHeight, { immediate: true, force: true }) : scrollTo(0, u * innerHeight); }, road: flow, lenis };
 
   // the ending card: one reversible GSAP timeline; "Fly again" rewinds the whole film to the roof
   const endEl = document.querySelector('.end'); let endShown = false;
   const endTl = window.gsap ? gsap.timeline({ paused: true }).set(endEl, { visibility: 'visible' }).from(endEl.children, { y: 28, opacity: 0, duration: .9, ease: 'power3.out', stagger: .12 }) : null;
   if (endTl && reduced) endTl.timeScale(20);
-  endEl.querySelector('button').onclick = () => go(0, 9);
+  const veil = document.querySelector('.veil');
+  endEl.querySelector('button').onclick = () => {
+    const back = () => { ASCENT.jump(0); S.calm = true; };
+    if (!window.gsap) return back();
+    gsap.timeline().to(veil, { opacity: 1, duration: .5, ease: 'power2.in', onComplete: back }).to(veil, { opacity: 0, duration: 1.4, ease: 'power2.out', delay: .25 });
+  };
 
   // pointer parallax, eased
   const P = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -261,8 +275,8 @@ async function start() {
   // ---- Fun layer: small lives on top of the painting, one cast per scene, all playing with the pointer.
   const fx = document.getElementById('fx'), cx = fx.getContext('2d'), rnd = (a, b) => a + Math.random() * (b - a);
   const F = { scraps: [], pile: new Float32Array(200), birds: [], rain: [], seeds: [], sparks: [], trail: [], shoot: [], mx: -1e4, my: -1e4, wx: 0, wy: 0 };
-  for (let i = 0; i < 16; i++) F.birds.push({ x: rnd(0, innerWidth), y: rnd(.08, .5) * innerHeight, s: rnd(1, 1.9), ph: rnd(0, 6), vx: rnd(30, 60), vy: 0 });
-  for (let i = 0; i < 260; i++) F.rain.push({ x: rnd(0, innerWidth * 1.3), y: rnd(-1, 1) * innerHeight, v: rnd(700, 1100) });
+  for (let i = 0; i < 8; i++) F.birds.push({ x: rnd(0, innerWidth), y: rnd(.08, .5) * innerHeight, s: rnd(1, 1.9), ph: rnd(0, 6), vx: rnd(30, 60), vy: 0 });
+  for (let i = 0; i < 200; i++) F.rain.push({ x: rnd(0, innerWidth * 1.3), y: rnd(-1, 1) * innerHeight, v: rnd(700, 1100) });
   for (let i = 0; i < 44; i++) F.seeds.push({ x: rnd(0, innerWidth), y: rnd(0, innerHeight), vx: rnd(8, 25), vy: rnd(-20, -6), r: rnd(.7, 1.3), ph: rnd(0, 6) });
   if (!reduced) {
     addEventListener('pointermove', e => {
@@ -270,7 +284,7 @@ async function start() {
       F.mx = e.clientX; F.my = e.clientY;
       const l = F.trail[F.trail.length - 1]; if (!l || Math.hypot(l.x - F.mx, l.y - F.my) > 14) F.trail.push({ x: F.mx, y: F.my, t: 0 });
     }, { passive: true });
-    addEventListener('click', e => {
+    addEventListener('click', e => { document.querySelector('.alt i').classList.add('gone');
       for (let i = 0; i < 44; i++) F.sparks.push({ x: e.clientX, y: e.clientY, vx: rnd(-90, 90), vy: rnd(-340, -100), t: 0, life: rnd(.8, 1.6), r: rnd(2.5, 5.5), c: Math.random() < .7 ? '#ff8040' : '#f4ecdc' });
       if (F.night > .5) F.shoot.push({ x: e.clientX, y: e.clientY, vx: rnd(500, 800) * (Math.random() < .5 ? -1 : 1), vy: rnd(120, 260), t: 0 });
     });
@@ -293,7 +307,7 @@ async function start() {
       for (const r of F.rain) { r.y += r.v * dt - lift * 2; r.x -= .18 * r.v * dt;
         const n = near(r.x, r.y, 70); if (n && r.y < F.my) { for (let k = 0; k < 2; k++) F.sparks.push({ x: r.x, y: r.y, vx: rnd(-90, 90), vy: rnd(-120, -40), t: 0, life: .45, r: 1.8, c: '#dce8ff', g: 1 }); r.y = H + 1; }
         if (r.y > H || r.x < -20) { r.y = rnd(-120, 0); r.x = rnd(0, W * 1.3); }
-        cx.moveTo(r.x, r.y); cx.lineTo(r.x + .18 * 22, r.y - 22); }
+        if (Math.hypot(r.x - F.mx, r.y - F.my) < 230) { cx.moveTo(r.x, r.y); cx.lineTo(r.x + .18 * 22, r.y - 22); } } // the painting has its own rain; ours only falls around the umbrella
       cx.stroke(); cx.globalAlpha = wr * .7; cx.lineWidth = 1.8; cx.setLineDash([4, 6]); cx.beginPath(); cx.arc(F.mx, F.my, 70, Math.PI * 1.08, Math.PI * 1.92); cx.stroke(); cx.setLineDash([]); }
     // stars: the pointer draws a dotted contour line; clicks throw shooting stars
     const wn = w['04'] || 0; cx.fillStyle = '#f4ecdc';
@@ -308,12 +322,12 @@ async function start() {
     for (const d of F.seeds) { const n = near(d.x, d.y, 180); if (n) { d.vx += F.wx * n[2] * dt * .4; d.vy += F.wy * n[2] * dt * .4; }
       d.vx += (16 - d.vx) * .5 * dt; d.vy += (-12 - d.vy) * .5 * dt; d.x += (d.vx + Math.sin(now + d.ph) * 10) * dt; d.y += d.vy * dt - lift;
       if (d.x > W + 20) d.x = -20; if (d.x < -20) d.x = W + 20; if (d.y < -20) d.y = H + 20; if (d.y > H + 20) d.y = -20;
-      if (wd < .01) continue; cx.globalAlpha = wd * .85; cx.strokeStyle = '#fffaf0'; cx.lineWidth = 1.1; cx.beginPath();
+      const fall = clamp(1 - Math.hypot(d.x - F.mx, d.y - F.my) / 320); if (wd < .01 || fall <= 0) continue; cx.globalAlpha = wd * .85 * fall; cx.strokeStyle = '#fffaf0'; cx.lineWidth = 1.1; cx.beginPath();
       cx.moveTo(d.x, d.y); cx.lineTo(d.x - 4 * d.r, d.y + 10 * d.r);
       for (let k = 0; k < 7; k++) { const a = Math.PI * (1.1 + k * .13); cx.moveTo(d.x, d.y); cx.lineTo(d.x + Math.cos(a) * 7 * d.r, d.y + Math.sin(a) * 7 * d.r); } cx.stroke(); }
     // map scraps: at the landing, pieces of the old map flutter down and pile up along the bottom
     if (wd < .01) { F.scraps = []; F.pile = new Float32Array(Math.ceil(W / 16) + 2); }
-    if (wd > .6 && F.scraps.length < 120 && Math.random() < dt * 14) F.scraps.push({ x: rnd(W * .45, W), y: -30, vx: rnd(-20, 20), vy: rnd(80, 130), a: rnd(0, 6), va: rnd(-3, 3), s: rnd(.8, 1.3), k: Math.random() < .5 });
+    if (wd > .6 && F.scraps.length < 50 && Math.random() < dt * 6) F.scraps.push({ x: rnd(W * .45, W), y: -30, vx: rnd(-20, 20), vy: rnd(80, 130), a: rnd(0, 6), va: rnd(-3, 3), s: rnd(.8, 1.3), k: Math.random() < .5 });
     for (const c of F.scraps) {
       if (!c.down) { const n = near(c.x, c.y, 130); if (n) { c.vx += (F.wx * .3 + n[0] * 400) * n[2] * dt; c.vy += n[1] * 300 * n[2] * dt; }
         c.vy += (120 - c.vy) * dt; // shortcut: scraps spawn right of the copy so the last line stays clear c.vx += Math.sin(now * 2 + c.a) * 40 * dt; c.vx *= Math.exp(-.8 * dt); c.a += c.va * dt;
@@ -341,7 +355,7 @@ async function start() {
     const prev = S.current;
     if (lenis) lenis.raf(now); S.current = lenis ? lenis.animatedScroll : scrollY;
     // velocity in screen-heights per second, eased so streaks swell and settle instead of flickering
-    const v = reduced ? 0 : (S.current - prev) / innerHeight / dt; S.vel += (v - S.vel) * (1 - Math.exp(-10 * dt));
+    const v = reduced || S.calm ? 0 : (S.current - prev) / innerHeight / dt; if (S.calm) { S.vel = 0; S.calm = false; } // a jump is a cut, not a fling S.vel += (v - S.vel) * (1 - Math.exp(-10 * dt));
     P.x += (P.tx - P.x) * (1 - Math.exp(-4 * dt)); P.y += (P.ty - P.y) * (1 - Math.exp(-4 * dt));
 
     const u = S.current / innerHeight, seg = flow.find(r => u < r.end) || flow[flow.length - 1], p = clamp((u - seg.start) / seg.len);
@@ -353,19 +367,20 @@ async function start() {
     gl.uniform1f(U('uP'), p); gl.uniform1f(U('uTime'), now / 1000); gl.uniform1f(U('uVel'), S.vel); gl.uniform2f(U('uPar'), P.x, P.y);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-    for (const { r, el, f } of copies) { const q = (u - r.start) / r.len, o = clamp(Math.min(q / .3, (1 - q) / .2));
+    for (const { r, el, f } of copies) { const q = (u - r.start) / r.len, o = r === holds[0] ? clamp((1 - q) / .15) : clamp(Math.min(q / .15, (1 - q) / .15)); // the first line is there on arrival
       el.style.visibility = o > 0 ? 'visible' : 'hidden';
       // text sits nearer than the painting: it drifts against the scroll and leans a little with the pointer
       el.style.transform = `translate(${(-P.x * 10).toFixed(1)}px, ${((.5 - q) * 70 - P.y * -8).toFixed(1)}px)`;
-      if (reduced) el.style.opacity = o; else { f.a.setAttribute('intercept', (-9 + 10 * o).toFixed(3)); f.d.setAttribute('scale', ((1 - o) * 30).toFixed(2)); } }
+      el.style.opacity = o; if (!reduced) { f.a.setAttribute('intercept', (-2 + 3 * o).toFixed(3)); f.d.setAttribute('scale', ((1 - o) * 12).toFixed(2)); } }
     const showEnd = seg.kind === 'end' && p > .55;
     if (showEnd !== endShown) { endShown = showEnd; endTl ? (showEnd ? endTl.play() : endTl.reverse()) : (endEl.style.visibility = showEnd ? 'visible' : 'hidden'); }
     const dark = seg.kind === 'end' || CONTENT.scenes[seg.id || (p < .5 ? seg.a : seg.b)]?.ink === 'dark' && seg.kind !== 'bridge';
     for (const el of [altEl.parentNode, nav]) el.classList.toggle('dark', dark);
+    altEl.parentNode.style.opacity = nav.style.opacity = seg.kind === 'end' ? 0 : 1;
+    cueEl.style.opacity = u < .2 ? 1 : 0;
     const alt = altitude(u); if (alt !== lastAlt) { altEl.textContent = alt.toLocaleString('en'); lastAlt = alt; }
-    // the counter behaves like a dial: it smears and rolls with scroll speed
-    const sp = reduced ? 0 : Math.min(1, Math.abs(S.vel) / 1.5);
-    altEl.style.filter = sp > .05 ? `blur(${(sp * 2.5).toFixed(1)}px)` : ''; altEl.style.transform = `translateY(${(-Math.sign(S.vel) * sp * 6).toFixed(1)}px) scaleY(${(1 + sp * .3).toFixed(2)})`;
+    const sp = reduced ? 0 : clamp((Math.abs(S.vel) - 3) / 4); // a small roll on a real fling only, never a blur
+    altEl.style.transform = `translateY(${(-Math.sign(S.vel) * sp * 4).toFixed(1)}px)`;
     you.setAttribute('cx', mapX(u).toFixed(1)); you.setAttribute('cy', mapY(u).toFixed(1));
     holds.forEach((r, i) => dots[i].setAttribute('aria-current', r === seg || seg.a === r.id));
     const w = {}; if (seg.kind === 'hold') w[seg.id] = 1; else { w[seg.a] = 1 - p; w[seg.b] = p; }

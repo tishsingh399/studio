@@ -29,7 +29,7 @@ The five chosen stills are in `stills/`.
 
 > Slow steady camera [rise / push / drift / tilt / descent], constant speed. Everything stays rigid and the flat gouache painting style holds exactly. Only one gentle motion: [clouds drift / rain falls / stars twinkle]. No cuts, no morphing, no new objects, no people, no text.
 
-**4. Bridges.** Two more Seedance clips with both a start and an end image: the last frame of scene 1 to the first frame of scene 2 (rooftop up into cloud), and the last frame of the storm to the first frame of the stars. The other two joins are shader transitions: a rising dotted "tide" into the storm with a burning edge like a lit fuse, and a "ring" that bursts out of the night sky like paper catching fire and opens onto the dawn. At the very end the last painting melts: every column drips down at its own speed and leaves bare paper, and a closing card rises in.
+**4. Bridges.** Two more Seedance clips with both a start and an end image: the last frame of scene 1 to the first frame of scene 2 (rooftop up into cloud), and the last frame of the storm to the first frame of the stars. The other two joins are shader transitions: a rising dotted "tide" into the storm with a burning edge like a lit fuse, and a "ring" that bursts out of the night sky like paper catching fire and opens onto the dawn. At the very end the sky and the balloon's envelope drip away into bare paper, the basket stays on the hill, and a closing card rises in above it.
 
 ![The ring transition from the stars to dawn](ring.jpg)
 
@@ -40,7 +40,7 @@ Seven clips in all, 121 frames each. About 94 credits on a $19 starter month.
 **5. Frames.** `frames.sh` cuts each clip into 1440px WebP frames with ffmpeg and cwebp and writes `frames/manifest.json`. The page loads every 32nd frame first, then fills in, always drawing the nearest frame it has, so it's watchable before everything has arrived.
 
 **6. The page.** One `index.html`, two libraries, each used only where it earns its place:
-- [Lenis](https://github.com/darkroomengineering/lenis) for the smooth scroll (wheel, trackpad, keys and scrollbar all ease the same way). "Fly again" at the end uses it to rewind the whole film to the roof in nine seconds
+- [Lenis](https://github.com/darkroomengineering/lenis) for the smooth scroll (wheel, trackpad, keys and scrollbar all ease the same way). "Fly again" at the end fades to paper and cuts back to the roof
 - [GSAP](https://gsap.com/) for one reversible timeline: the closing card rising in, and folding away again if you scroll back
 - one WebGL shader for everything else: a single film during holds and bridges; tide, ring and window burns between scenes, each with a glowing ember edge; the melt at the end; and one sheet of paper texture with a soft drifting light over every frame, so every scene looks printed on the same paper
 
@@ -61,6 +61,9 @@ Everything that's words or order lives in the `CONTENT` block at the top: scenes
 ![The landing, with map scraps piling up](landing.jpg)
 
 ![The whole scroll, start to finish](road.jpg)
+
+## Review against pear.no
+A simulated expert review (the hercules agent, real Chrome, real wheel scrolling on both sites) put it at about 70% of the way there: the paintings at rest and the tide burn matched, but blur, overlays and play were stacked on every frame. The fixes that followed: motion blur only on a real fling, the first line and a "Scroll to lift off" cue on arrival, a loader made of the first frame blurred with a real percentage, a calmer ink reveal, the route map moved off the balloon, a sharp counter, the burner hint gone after the first click, one ambient play per scene (rain and seeds now only gather around the cursor), the ring given the tide's burning edge, and an ending that keeps the landing in shot. Pacing (about 60% of the scroll is transitions) still needs real people to judge.
 
 ## How to run
 Open it through any local server, for example:
