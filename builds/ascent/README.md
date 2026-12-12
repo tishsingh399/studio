@@ -42,11 +42,17 @@ Seven clips in all, 121 frames each. About 94 credits on a $19 starter month.
 - the painting shifts slightly with the mouse, and the words drift at their own depth on top
 - the words soak in like ink through an SVG noise filter instead of fading
 - a play layer on a second canvas, one cast per scene: birds that scatter from the cursor on the rooftop, a cursor umbrella the rain splashes off in the storm, a dotted contour trail and click-to-throw shooting stars in the night, dandelion seeds you blow by moving the mouse at dawn, and a click anywhere fires the burner
-- press S for slow motion; reduced motion gets plain crossfades, no streaks and no play layer
+- at the landing, pieces of the old map flutter down (blow them with the mouse) and pile up along the bottom
+- a route map in the corner draws the whole climb as a stitched line; each stop jumps to its scene and an orange dot shows where you are
+- sound, made in the browser with no audio files and off until you turn it on: wind that grows with altitude and scroll speed, rain and a low rumble in the storm, a soft chord in the stars, crickets at dawn, and a burner whoosh on every click
+- the altitude counter smears and rolls like a dial when you scroll fast
+- press S for slow motion; reduced motion gets plain crossfades, no streaks, no play layer and no falling scraps
 
 Everything that's words or order lives in the `CONTENT` block at the top: scenes, which transition joins them, and how long each one lasts.
 
 **What it borrowed.** The idea of scroll-scrubbed painted film with dithered burns came from studying [pear.no](https://pear.no/) closely. None of its art, films, fonts, words or code are here; the world, the story and the engine are my own.
+
+![The landing, with map scraps piling up](landing.jpg)
 
 ![The whole scroll, start to finish](road.jpg)
 

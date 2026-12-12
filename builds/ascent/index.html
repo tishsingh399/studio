@@ -17,9 +17,16 @@ html,body{background:var(--ink);color:var(--paper);font:16px/1.55 Inter,system-u
 .copy h2{font:400 clamp(44px,5.4vw,84px)/1.02 'Instrument Serif',Georgia,serif;letter-spacing:-.01em}
 .copy p{margin-top:18px;font-size:17px;max-width:24rem;opacity:.86}
 .copy[data-ink=dark]{color:var(--ink)}
-nav{position:fixed;right:28px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:14px}
-nav button{all:unset;cursor:pointer;width:10px;height:10px;border-radius:50%;border:1.5px solid currentColor;opacity:.55;transition:opacity .3s,background .3s;mix-blend-mode:difference;color:#fff}
-nav button[aria-current=true]{opacity:1;background:var(--clementine)}
+nav,.snd{position:fixed;right:5vw;color:var(--paper);transition:color .6s;filter:drop-shadow(0 0 6px rgba(20,33,61,.7))}
+nav{bottom:5vh;width:240px;height:70px}
+nav.dark,.snd.dark{color:var(--ink);filter:drop-shadow(0 0 6px rgba(244,236,220,.9))}
+nav svg{position:absolute;inset:0;overflow:visible;pointer-events:none}
+nav button{all:unset;position:absolute;cursor:pointer;width:10px;height:10px;margin:-6.5px 0 0 -6.5px;border-radius:50%;border:1.5px solid currentColor;transition:background .3s,transform .3s}
+nav button:hover{transform:scale(1.4)}
+nav button[aria-current=true]{background:currentColor}
+.snd{all:unset;position:fixed;right:5vw;top:4vh;font-size:13px;cursor:pointer;padding:6px 14px;border:1px solid currentColor;border-radius:999px}
+.snd:focus-visible{outline:2px solid var(--clementine-strong);outline-offset:4px}
+.alt b{display:inline-block}
 nav button:focus-visible{outline:2px solid var(--clementine-strong);outline-offset:4px}
 .alt{position:fixed;left:7vw;bottom:5vh;display:flex;align-items:baseline;gap:12px;color:var(--paper);pointer-events:none;transition:color .6s}
 .alt{text-shadow:0 0 14px rgba(20,33,61,.7)}
@@ -38,7 +45,8 @@ nav button:focus-visible{outline:2px solid var(--clementine-strong);outline-offs
 <canvas id="fx" aria-hidden="true" style="pointer-events:none"></canvas>
 <div id="road"></div>
 <nav aria-label="Scenes"></nav>
-<div class="alt" aria-hidden="true"><b>0</b><span>metres up · click to fire the burner · S for slow motion</span></div>
+<button class="snd" aria-pressed="false">Sound off</button>
+<div class="alt" aria-hidden="true"><b>0</b><span>metres up · click to fire the burner</span></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs></defs></svg>
 
 <script>
@@ -186,11 +194,45 @@ async function start() {
     el.innerHTML = '<h2></h2><p></p>'; el.querySelector('h2').textContent = r.s.title; el.querySelector('p').textContent = r.s.body;
     if (!reduced) el.style.filter = `url(#ink${n})`; document.body.append(el); return { r, el, f: inkFilter(n) }; });
   const nav = document.querySelector('nav');
-  const dots = holds.map(r => { const b = document.createElement('button'); b.setAttribute('aria-label', r.s.title); b.onclick = () => go(r.start + r.len * .5); nav.append(b); return b; });
+  const dots = holds.map(r => { const b = document.createElement('button'); b.setAttribute('aria-label', r.s.title); b.title = r.s.title; b.onclick = () => go(r.start + r.len * .5); nav.append(b); return b; });
 
   // altitude: rises to the stars, falls back for the landing
   const altEl = document.querySelector('.alt b'), top = holds.find(r => r.id === '04') || holds[holds.length - 1];
   const altitude = u => Math.round(CONTENT.topAltitude * (u < top.start ? Math.sin(Math.PI / 2 * u / top.start) : u < top.end ? 1 : clamp(1 - (u - top.end) / (acc - top.end))) / 10) * 10;
+
+  // ---- Route map: the whole climb drawn as a stitched line; each stop is a scene, the orange dot is you.
+  const MW = 240, MH = 70, mapX = u => 6 + (MW - 12) * u / acc, mapY = u => MH - 8 - (MH - 20) * altitude(u) / CONTENT.topAltitude;
+  let route = ''; for (let i = 0; i <= 90; i++) { const uu = acc * i / 90; route += (i ? 'L' : 'M') + mapX(uu).toFixed(1) + ' ' + mapY(uu).toFixed(1); }
+  nav.insertAdjacentHTML('beforeend', `<svg width="${MW}" height="${MH}" aria-hidden="true"><path d="${route}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 4" opacity=".75"/><circle r="5" fill="#ff8040"/></svg>`);
+  const you = nav.querySelector('circle');
+  holds.forEach((r, i) => { const mid = r.start + r.len * .5; dots[i].style.left = mapX(mid) + 'px'; dots[i].style.top = mapY(mid) + 'px'; });
+
+  // ---- Sound: made in the browser, no files. Off until someone asks for it.
+  const sndBtn = document.querySelector('.snd'), A = { on: false, cricket: 0 };
+  function audioInit() {
+    const c = A.c = new AudioContext(); A.out = c.createGain(); A.out.gain.value = .8; A.out.connect(c.destination);
+    A.buf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const ch = A.buf.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+    const loop = (type, f, q) => { const n = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); n.buffer = A.buf; n.loop = true;
+      fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; n.connect(fl).connect(g).connect(A.out); n.start(); return { fl, g }; };
+    A.wind = loop('bandpass', 400, .8); A.rain = loop('highpass', 3000, .3); A.rumble = loop('lowpass', 400, .5);
+    A.pad = c.createGain(); A.pad.gain.value = 0; A.pad.connect(A.out);
+    [523.25, 784, 1046.5].forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; o.detune.value = i * 5; g.gain.value = .33; o.connect(g).connect(A.pad); o.start(); });
+  }
+  function burner() { if (!A.on) return; const c = A.c, t = c.currentTime;
+    const n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); n.buffer = A.buf; f.type = 'bandpass'; f.Q.value = .6;
+    f.frequency.setValueAtTime(500, t); f.frequency.linearRampToValueAtTime(1300, t + .4);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.9, t + .06); g.gain.setTargetAtTime(0, t + .45, .25); n.connect(f).connect(g).connect(A.out); n.start(t); n.stop(t + 2);
+    const o = c.createOscillator(), og = c.createGain(); o.type = 'triangle'; o.frequency.value = 55;
+    og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(.35, t + .08); og.gain.setTargetAtTime(0, t + .4, .2); o.connect(og).connect(A.out); o.start(t); o.stop(t + 2); }
+  function chirp(t, v) { for (let k = 0; k < 3; k++) { const o = A.c.createOscillator(), g = A.c.createGain(), s = t + k * .07; o.frequency.value = 4300 + Math.random() * 300;
+    g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(.05 * v, s + .01); g.gain.linearRampToValueAtTime(0, s + .045); o.connect(g).connect(A.out); o.start(s); o.stop(s + .06); } }
+  sndBtn.onclick = e => { e.stopPropagation(); if (!A.c) audioInit(); A.on = !A.on; A.on ? A.c.resume() : A.c.suspend();
+    sndBtn.setAttribute('aria-pressed', A.on); sndBtn.textContent = A.on ? 'Sound on' : 'Sound off'; };
+  function audioTick(w, altN, vel, now) { if (!A.on) return; const t = A.c.currentTime, set = (prm, v) => prm.setTargetAtTime(v, t, .25);
+    set(A.wind.g.gain, .04 + .22 * altN + Math.min(.35, Math.abs(vel) * .2)); set(A.wind.fl.frequency, 250 + 600 * altN + 150 * Math.sin(now * .3));
+    set(A.rain.g.gain, (w['03'] || 0) * .2); set(A.rumble.g.gain, (w['03'] || 0) * .3);
+    set(A.pad.gain, (w['04'] || 0) * (.025 + .015 * Math.sin(now * .8)));
+    const wd = w['05'] || 0; if (wd > .3 && now > A.cricket) { chirp(t + .02, wd); A.cricket = now + .7 + Math.random() * .8; } }
 
   // smooth scroll: wheel sets a target, a damped loop chases it
   const S = { target: scrollY, current: scrollY, k: 9, vel: 0, hijack: !reduced && !matchMedia('(pointer: coarse)').matches };
@@ -209,7 +251,7 @@ async function start() {
 
   // ---- Fun layer: small lives on top of the painting, one cast per scene, all playing with the pointer.
   const fx = document.getElementById('fx'), cx = fx.getContext('2d'), rnd = (a, b) => a + Math.random() * (b - a);
-  const F = { birds: [], rain: [], seeds: [], sparks: [], trail: [], shoot: [], mx: -1e4, my: -1e4, wx: 0, wy: 0 };
+  const F = { scraps: [], pile: new Float32Array(200), birds: [], rain: [], seeds: [], sparks: [], trail: [], shoot: [], mx: -1e4, my: -1e4, wx: 0, wy: 0 };
   for (let i = 0; i < 16; i++) F.birds.push({ x: rnd(0, innerWidth), y: rnd(.08, .5) * innerHeight, s: rnd(1, 1.9), ph: rnd(0, 6), vx: rnd(30, 60), vy: 0 });
   for (let i = 0; i < 260; i++) F.rain.push({ x: rnd(0, innerWidth * 1.3), y: rnd(-1, 1) * innerHeight, v: rnd(700, 1100) });
   for (let i = 0; i < 44; i++) F.seeds.push({ x: rnd(0, innerWidth), y: rnd(0, innerHeight), vx: rnd(8, 25), vy: rnd(-20, -6), r: rnd(.7, 1.3), ph: rnd(0, 6) });
@@ -219,7 +261,7 @@ async function start() {
       F.mx = e.clientX; F.my = e.clientY;
       const l = F.trail[F.trail.length - 1]; if (!l || Math.hypot(l.x - F.mx, l.y - F.my) > 14) F.trail.push({ x: F.mx, y: F.my, t: 0 });
     }, { passive: true });
-    addEventListener('click', e => {
+    addEventListener('click', e => { burner();
       for (let i = 0; i < 44; i++) F.sparks.push({ x: e.clientX, y: e.clientY, vx: rnd(-90, 90), vy: rnd(-340, -100), t: 0, life: rnd(.8, 1.6), r: rnd(2.5, 5.5), c: Math.random() < .7 ? '#ff8040' : '#f4ecdc' });
       if (F.night > .5) F.shoot.push({ x: e.clientX, y: e.clientY, vx: rnd(500, 800) * (Math.random() < .5 ? -1 : 1), vy: rnd(120, 260), t: 0 });
     });
@@ -260,6 +302,18 @@ async function start() {
       if (wd < .01) continue; cx.globalAlpha = wd * .85; cx.strokeStyle = '#fffaf0'; cx.lineWidth = 1.1; cx.beginPath();
       cx.moveTo(d.x, d.y); cx.lineTo(d.x - 4 * d.r, d.y + 10 * d.r);
       for (let k = 0; k < 7; k++) { const a = Math.PI * (1.1 + k * .13); cx.moveTo(d.x, d.y); cx.lineTo(d.x + Math.cos(a) * 7 * d.r, d.y + Math.sin(a) * 7 * d.r); } cx.stroke(); }
+    // map scraps: at the landing, pieces of the old map flutter down and pile up along the bottom
+    if (wd < .01) { F.scraps = []; F.pile = new Float32Array(Math.ceil(W / 16) + 2); }
+    if (wd > .6 && F.scraps.length < 120 && Math.random() < dt * 14) F.scraps.push({ x: rnd(W * .45, W), y: -30, vx: rnd(-20, 20), vy: rnd(80, 130), a: rnd(0, 6), va: rnd(-3, 3), s: rnd(.8, 1.3), k: Math.random() < .5 });
+    for (const c of F.scraps) {
+      if (!c.down) { const n = near(c.x, c.y, 130); if (n) { c.vx += (F.wx * .3 + n[0] * 400) * n[2] * dt; c.vy += n[1] * 300 * n[2] * dt; }
+        c.vy += (120 - c.vy) * dt; // shortcut: scraps spawn right of the copy so the last line stays clear c.vx += Math.sin(now * 2 + c.a) * 40 * dt; c.vx *= Math.exp(-.8 * dt); c.a += c.va * dt;
+        c.x += c.vx * dt; c.y += c.vy * dt - lift; const bin = clamp(Math.round(c.x / 16), 0, F.pile.length - 1), ground = H - 6 - F.pile[bin];
+        if (c.y >= ground) { c.down = true; c.y = ground; c.a = rnd(-.35, .35); F.pile[bin] += 4 * c.s; } }
+      cx.save(); cx.globalAlpha = wd; cx.translate(c.x, c.y); cx.rotate(c.a); cx.scale(c.s * (c.down ? 1 : Math.cos(now * 3 + c.va * 4)), c.s);
+      cx.fillStyle = '#efe3c8'; cx.fillRect(-13, -9, 26, 18); if (c.k) { cx.fillStyle = '#e8743b'; cx.fillRect(-13, -9, 10, 18); }
+      cx.strokeStyle = '#8a6a4a'; cx.lineWidth = .9; cx.setLineDash([2, 2]); cx.beginPath(); cx.moveTo(-10, 4); cx.quadraticCurveTo(0, -7, 10, 2); cx.stroke(); cx.setLineDash([]);
+      cx.strokeStyle = 'rgba(20,33,61,.35)'; cx.strokeRect(-13, -9, 26, 18); cx.restore(); }
     // sparks: the burner, everywhere; also rain splashes
     F.sparks = F.sparks.filter(p => (p.t += dt) < p.life);
     for (const p of F.sparks) { p.vy += (p.g ? 500 : -60) * dt; p.vx *= Math.exp(-1.5 * dt); p.x += p.vx * dt + (p.g ? 0 : Math.sin(now * 20 + p.r * 9) * .6); p.y += p.vy * dt;
@@ -295,10 +349,16 @@ async function start() {
       // text sits nearer than the painting: it drifts against the scroll and leans a little with the pointer
       el.style.transform = `translate(${(-P.x * 10).toFixed(1)}px, ${((.5 - q) * 70 - P.y * -8).toFixed(1)}px)`;
       if (reduced) el.style.opacity = o; else { f.a.setAttribute('intercept', (-9 + 10 * o).toFixed(3)); f.d.setAttribute('scale', ((1 - o) * 30).toFixed(2)); } }
-    document.querySelector('.alt').classList.toggle('dark', CONTENT.scenes[seg.id || (p < .5 ? seg.a : seg.b)]?.ink === 'dark' && seg.kind !== 'bridge');
+    const dark = CONTENT.scenes[seg.id || (p < .5 ? seg.a : seg.b)]?.ink === 'dark' && seg.kind !== 'bridge';
+    for (const el of [altEl.parentNode, nav, sndBtn]) el.classList.toggle('dark', dark);
     const alt = altitude(u); if (alt !== lastAlt) { altEl.textContent = alt.toLocaleString('en'); lastAlt = alt; }
+    // the counter behaves like a dial: it smears and rolls with scroll speed
+    const sp = reduced ? 0 : Math.min(1, Math.abs(S.vel) / 1.5);
+    altEl.style.filter = sp > .05 ? `blur(${(sp * 2.5).toFixed(1)}px)` : ''; altEl.style.transform = `translateY(${(-Math.sign(S.vel) * sp * 6).toFixed(1)}px) scaleY(${(1 + sp * .3).toFixed(2)})`;
+    you.setAttribute('cx', mapX(u).toFixed(1)); you.setAttribute('cy', mapY(u).toFixed(1));
     holds.forEach((r, i) => dots[i].setAttribute('aria-current', r === seg || seg.a === r.id));
-    if (!reduced) { const w = {}; if (seg.kind === 'hold') w[seg.id] = 1; else { w[seg.a] = 1 - p; w[seg.b] = p; } fxDraw(dt, now / 1000, w, S.vel); }
+    const w = {}; if (seg.kind === 'hold') w[seg.id] = 1; else { w[seg.a] = 1 - p; w[seg.b] = p; }
+    if (!reduced) fxDraw(dt, now / 1000, w, S.vel); audioTick(w, alt / CONTENT.topAltitude, S.vel, now / 1000);
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
