@@ -29,7 +29,7 @@ The five chosen stills are in `stills/`.
 
 > Slow steady camera [rise / push / drift / tilt / descent], constant speed. Everything stays rigid and the flat gouache painting style holds exactly. Only one gentle motion: [clouds drift / rain falls / stars twinkle]. No cuts, no morphing, no new objects, no people, no text.
 
-**4. Bridges.** Two more Seedance clips with both a start and an end image: the last frame of scene 1 to the first frame of scene 2 (rooftop up into cloud), and the last frame of the storm to the first frame of the stars. The other two joins are shader transitions: a rising dotted "tide" into the storm with a burning edge like a lit fuse, and a "ring" that bursts out of the night sky like paper catching fire and opens onto the dawn. At the very end a soft wave of paper comes down over the sky and the balloon's envelope, the basket stays on the hill, and a closing card rises in above it.
+**4. Bridges.** Two more Seedance clips with both a start and an end image: the last frame of scene 1 to the first frame of scene 2 (rooftop up into cloud), and the last frame of the storm to the first frame of the stars. The other two joins are shader transitions: a rising dotted "tide" into the storm with a burning edge like a lit fuse, and a "ring" that bursts out of the night sky like paper catching fire and opens onto the dawn. At the very end a soft wave of paper comes all the way down, so the last frame is bare paper, the basket stays on the hill, and a closing card rises in above it.
 
 ![The ring transition from the stars to dawn](ring.jpg)
 

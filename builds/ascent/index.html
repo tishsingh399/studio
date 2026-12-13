@@ -15,9 +15,12 @@
 html,body{background:var(--ink);color:var(--paper);font:16px/1.55 Inter,system-ui,sans-serif}
 #stage,#fx{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 #road{height:calc(var(--units) * 100vh + 100vh)}
-.copy{position:fixed;left:7vw;top:16vh;max-width:34rem;pointer-events:none;visibility:hidden;will-change:transform}
+.copy{position:fixed;left:7vw;top:10vh;max-width:34rem;pointer-events:none;visibility:hidden;will-change:transform}
 .copy h2{font:400 clamp(44px,5.4vw,84px)/1.02 'Instrument Serif',Georgia,serif;letter-spacing:-.01em}
-.copy p{margin-top:18px;font-size:17px;max-width:24rem;opacity:.86}
+.copy p{margin-top:18px;font-size:18px;font-weight:500;max-width:24rem}
+.copy::before{content:'';position:absolute;inset:-70px -110px -70px -90px;z-index:-1;background:radial-gradient(closest-side,rgba(20,33,61,.45),rgba(20,33,61,.2) 60%,transparent)}
+.copy[data-ink=dark]::before{background:radial-gradient(closest-side,rgba(244,236,220,.9),rgba(244,236,220,.65) 60%,transparent)}
+.copy{isolation:isolate}
 .copy[data-ink=dark]{color:var(--ink)}
 nav{position:fixed;right:5vw;color:var(--paper);transition:color .6s;filter:drop-shadow(0 0 6px rgba(20,33,61,.7))}
 nav{bottom:4vh;right:auto;left:50%;translate:-50% 0;width:240px;height:70px}
@@ -125,7 +128,7 @@ vec4 scene(vec2 uv){
   if(uMode<-.5) return A(uv);                       // hold or bridge: one film
   if(uMode>2.5){
     // melt: each column of the painting drips down at its own speed and leaves bare paper behind
-    float drop=uSimple>.5?uP*.5:uP*uP*(.42+(noise(vec2(px.x/(110.*uCell),1.7))-.5)*.1); // one soft wave of paper comes down over the sky; no torn drips
+    float drop=uSimple>.5?uP*1.15:smoothstep(0.,.92,uP)*(1.15+(noise(vec2(px.x/(110.*uCell),1.7))-.5)*.1); // one soft wave of paper comes all the way down: the last frame is bare paper
     float top=uv.y+drop, e=exp(-pow((top-1.)/.05,2.))*.5;
     vec4 a=A(uv+vec2((noise(vec2(uv.y*6.,uTime*.2))-.5)*.02*uP,e*.012)); a.rgb*=1.-.3*e; // paint stays put; only its wet edge sags
     return mix(a,vec4(.957,.925,.863,1.),smoothstep(.93,1.05,top));
@@ -355,7 +358,8 @@ async function start() {
     const prev = S.current;
     if (lenis) lenis.raf(now); S.current = lenis ? lenis.animatedScroll : scrollY;
     // velocity in screen-heights per second, eased so streaks swell and settle instead of flickering
-    const v = reduced || S.calm ? 0 : (S.current - prev) / innerHeight / dt; if (S.calm) { S.vel = 0; S.calm = false; } // a jump is a cut, not a fling S.vel += (v - S.vel) * (1 - Math.exp(-10 * dt));
+    const v = reduced || S.calm ? 0 : (S.current - prev) / innerHeight / dt; if (S.calm) { S.vel = 0; S.calm = false; } // a jump is a cut, not a fling
+    S.vel += (v - S.vel) * (1 - Math.exp(-10 * dt));
     P.x += (P.tx - P.x) * (1 - Math.exp(-4 * dt)); P.y += (P.ty - P.y) * (1 - Math.exp(-4 * dt));
 
     const u = S.current / innerHeight, seg = flow.find(r => u < r.end) || flow[flow.length - 1], p = clamp((u - seg.start) / seg.len);
@@ -370,9 +374,9 @@ async function start() {
     for (const { r, el, f } of copies) { const q = (u - r.start) / r.len, o = r === holds[0] ? clamp((1 - q) / .15) : clamp(Math.min(q / .15, (1 - q) / .15)); // the first line is there on arrival
       el.style.visibility = o > 0 ? 'visible' : 'hidden';
       // text sits nearer than the painting: it drifts against the scroll and leans a little with the pointer
-      el.style.transform = `translate(${(-P.x * 10).toFixed(1)}px, ${((.5 - q) * 70 - P.y * -8).toFixed(1)}px)`;
+      el.style.transform = `translate(${(-P.x * 10).toFixed(1)}px, ${((.5 - q) * 40 - P.y * -8).toFixed(1)}px)`;
       el.style.opacity = o; if (!reduced) { f.a.setAttribute('intercept', (-2 + 3 * o).toFixed(3)); f.d.setAttribute('scale', ((1 - o) * 12).toFixed(2)); } }
-    const showEnd = seg.kind === 'end' && p > .55;
+    const showEnd = seg.kind === 'end' && p > .5;
     if (showEnd !== endShown) { endShown = showEnd; endTl ? (showEnd ? endTl.play() : endTl.reverse()) : (endEl.style.visibility = showEnd ? 'visible' : 'hidden'); }
     const dark = seg.kind === 'end' || CONTENT.scenes[seg.id || (p < .5 ? seg.a : seg.b)]?.ink === 'dark' && seg.kind !== 'bridge';
     for (const el of [altEl.parentNode, nav]) el.classList.toggle('dark', dark);
