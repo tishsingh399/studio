@@ -6,7 +6,9 @@ Write-up: none yet
 ![Ascent: a balloon sewn from old maps lifting off a rooftop](capture.jpg)
 
 ## What it is
-A painted film you scroll. A hot-air balloon sewn from old maps lifts off a village roof, rises into cloud, rides out a storm, climbs above it into the stars and comes down on a hill at dawn. Scroll is the camera: every frame of every clip is tied to the scroll position, so you can push through it fast or crawl through a single lightning flash. An altitude counter climbs with you and falls again for the landing.
+A painted film you scroll. A hot-air balloon sewn from old maps lifts off a village roof, rises into cloud, rides out a storm, climbs above it into the stars and comes down on a hill at dawn. Scroll is the camera: every frame of every clip is tied to the scroll position, so you can push through it fast or crawl through a single lightning flash. Down the left runs a flight log: an altimeter tape that slides under an orange needle as you climb, with each scene's words pinned to it as a log entry ("Log 02 · Cloud base · 1,580 m"). Every time you fire the burner, a mark is stamped on the tape at that height, so the tape keeps a record of how you flew. The idea of a line with ticks and short entries comes from Pear's blue-sky section; the words, type and code are mine.
+
+![The flight log tape](flightlog.jpg)
 
 It's an experiment in reaching the level of the best scroll-story sites with a single HTML file, raw WebGL, a stack of painted frames and two small libraries.
 
@@ -63,7 +65,7 @@ Everything that's words or order lives in the `CONTENT` block at the top: scenes
 ![The whole scroll, start to finish](road.jpg)
 
 ## Review against pear.no
-A simulated expert review (the hercules agent, real Chrome, real wheel scrolling on both sites) put it at about 70% of the way there: the paintings at rest and the tide burn matched, but blur, overlays and play were stacked on every frame. The fixes that followed: motion blur only on a real fling, the first line and a "Scroll to lift off" cue on arrival, a loader made of the first frame blurred with a real percentage, a calmer ink reveal, the route map moved off the balloon, a sharp counter, the burner hint gone after the first click, one ambient play per scene (rain and seeds now only gather around the cursor), the ring given the tide's burning edge, and an ending that keeps the landing in shot. Pacing (about 60% of the scroll is transitions) still needs real people to judge.
+A simulated expert review (the hercules agent, real Chrome, real wheel scrolling on both sites) put it at about 70% of the way there: the paintings at rest and the tide burn matched, but blur, overlays and play were stacked on every frame. The fixes that followed: motion blur only on a real fling, the first line and a "Scroll to lift off" cue on arrival, a loader made of the first frame blurred with a real percentage, a calmer ink reveal, the route map moved off the balloon, a sharp counter, the burner hint gone after the first click, one ambient play per scene (rain and seeds now only gather around the cursor), the ring given the tide's burning edge, and an ending where the paper comes all the way down. Pacing (about 60% of the scroll is transitions) still needs real people to judge.
 
 ## How to run
 Open it through any local server, for example:
