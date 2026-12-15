@@ -36,13 +36,13 @@ export const rooms = [
     text: 'A circular chamber, a cutaway dome and a brass celestial instrument. This room turns the museum’s gaze towards the sky.',
     poly: [[630,250],[720,167],[740,100],[847,97],[873,173],[927,233],[1020,363],[920,400],[760,387],[630,347]],
     image: 'assets/observatory.webp', layers: 'assets/observatory-exploded.webp',
-    // Layer outlines on the exploded render, bottom first, traced by eye (x measured from 276px).
-    cut: {names: ['Foundation', 'Stairs', 'Lower drum', 'Upper gallery', 'The instrument', 'Dome'], insideAt: 4, ox: 276, settle: 14, layers: ['rest',
-      [[100,455],[450,455],[450,600],[380,650],[250,660],[100,600]],
-      {ellipse: [298,410,102,66]},
-      {ellipse: [312,282,136,70]},
-      [[268,132],[348,132],[348,228],[268,228]],
-      [[218,18],[362,18],[362,112],[218,112]]]},
+    // Scene 03 (locked card): the exploded render, cut along its gaps. Only the instrument and the dome stand clear;
+    // the tower's own pieces touch, so it stays as the render draws it. Both pictures cleaned of background scraps.
+    cut: {islands: true, clean: true, insideAt: 1, settle: 14, drops: [0, 46, 80],
+      names: ['The tower', 'The instrument', 'The dome'],
+      about: ['The round platforms, the drum with its arched openings, the stairs that wind up it and the gallery ring.', 'A brass armillary on its stand.', 'The cutaway dome and its timber ribs.']},
+    home: [506, 56, .484], // placed on museum.webp by pixel match (2026-12-15)
+    handoff: 'The third room: The Graphic Archive.',
     inside: { focus: [864, 530, 240, 430], image: 'assets/observatory-inside.webp', name: 'Inside the Observatory', text: 'The brass instrument at the centre of the room.' },
   },
   {

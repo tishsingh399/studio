@@ -15,7 +15,7 @@ function shapePath(g, s, ox) {
 // layer, bottom first. Specks join the piece nearest above or below them. spec.split: [k, outline] cuts piece k in
 // two where its layers touch (the part inside the outline becomes the layer above).
 function islandLayers(img, spec) {
-  const W = img.naturalWidth, H = img.naturalHeight, c = Object.assign(document.createElement('canvas'), {width: W, height: H});
+  const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height, c = Object.assign(document.createElement('canvas'), {width: W, height: H});
   const g = c.getContext('2d', {willReadFrequently: true}); g.drawImage(img, 0, 0);
   const d = g.getImageData(0, 0, W, H).data, lab = new Int32Array(W * H).fill(-1), comps = [];
   for (let s0 = 0; s0 < W * H; s0++) {
@@ -45,7 +45,7 @@ function islandLayers(img, spec) {
 }
 
 export function splitLayers(img, spec) {
-  const W = img.naturalWidth, H = img.naturalHeight, ox = spec.ox || 0, shapes = spec.layers;
+  const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height, ox = spec.ox || 0, shapes = spec.layers;
   if (spec.islands) return measure(img, spec, islandLayers(img, spec));
   // Pixels outside every outline join the layer whose height band they sit in (not the base),
   // so stray edges travel with their own layer instead of staying behind.
@@ -69,7 +69,7 @@ export function splitLayers(img, spec) {
 }
 
 function measure(img, spec, layers) {
-  const W = img.naturalWidth, H = img.naturalHeight;
+  const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
 
   // Rows of solid pixels per column, to work out how far each layer drops to rest on the one below.
   const w = Math.ceil(W / STEP), h = Math.ceil(H / STEP);

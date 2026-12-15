@@ -18,6 +18,24 @@ function soften(img, edge = .09) {
   }
   return c;
 }
+// Only the building's own pieces (solid islands of at least `min` pixels) and their soft edges within 2px; the faint
+// streaks, noise and corner marks some renders carry in their transparent background go (Scene 03 card).
+function clean(img, min = 400) {
+  const {w: W, h: H} = sizeOf(img), c = Object.assign(document.createElement('canvas'), {width: W, height: H}), g = c.getContext('2d', {willReadFrequently: true});
+  g.drawImage(img, 0, 0); const im = g.getImageData(0, 0, W, H), d = im.data, keep = new Uint8Array(W * H), seen = new Uint8Array(W * H);
+  const nb = (i, x) => [x + 1 < W ? i + 1 : -1, x > 0 ? i - 1 : -1, i + W < W * H ? i + W : -1, i - W];
+  for (let s0 = 0; s0 < W * H; s0++) {
+    if (d[s0 * 4 + 3] < 60 || seen[s0]) continue;
+    const st = [s0], all = [s0]; seen[s0] = 1;
+    while (st.length) { const i = st.pop(); for (const j of nb(i, i % W)) if (j >= 0 && !seen[j] && d[j * 4 + 3] >= 60) { seen[j] = 1; st.push(j); all.push(j); } }
+    if (all.length >= min) for (const i of all) keep[i] = 1;
+  }
+  for (let pass = 0; pass < 2; pass++) { const add = [];
+    for (let i = 0; i < W * H; i++) if (!keep[i] && d[i * 4 + 3] && nb(i, i % W).some(j => j >= 0 && keep[j])) add.push(i);
+    for (const i of add) keep[i] = 1; }
+  for (let i = 0; i < W * H; i++) if (!keep[i]) d[i * 4 + 3] = 0;
+  g.putImageData(im, 0, 0); return c;
+}
 // Bounding box of an image's opaque pixels.
 function alphaBox(img) {
   const {w: W, h: H} = sizeOf(img), c = Object.assign(document.createElement('canvas'), {width: W, height: H}), g = c.getContext('2d', {willReadFrequently: true});
@@ -87,17 +105,17 @@ async function pieceLayers({pieces, lift}) {
 const SH = 70; // shadow padding, layer pixels
 await Promise.all(rooms.map(async r => {
   r.path = toPath(r.poly);
-  r.img = await load(r.image); r.selfBox = alphaBox(r.img);
+  r.img = await load(r.image); if (r.cut?.clean) r.img = clean(r.img); r.selfBox = alphaBox(r.img);
   const [hx, hy, hs] = r.home || [];
   r.heroBox = r.home ? {x: hx + r.selfBox.x * hs, y: hy + r.selfBox.y * hs, w: r.selfBox.w * hs, h: r.selfBox.h * hs} : polyBox(r.poly);
   if (r.cut?.pieces) { r.set = await pieceLayers(r.cut); r.shadow = contactShadow(r.img, sizeOf(r.img)); }
   else if (r.layers) {
-    r.set = splitLayers(await load(r.layers), r.cut);
+    const ex = await load(r.layers); r.set = splitLayers(r.cut.clean ? clean(ex) : ex, r.cut);
     // Assembled, the stack is as tall as the room's own picture; exploded, it is as tall as the render. Squeeze in between.
     const L = r.set.layers, bottom = r.set.base.y + r.set.base.h, spread = bottom - Math.min(...L.map(l => l.box.y));
     const assembled = r.selfBox.h * r.set.base.w / r.selfBox.w, squeeze = Math.max(0, spread - assembled);
     const reach = Math.max(...L.map(l => bottom - (l.box.y + l.box.h)));
-    L.forEach(l => l.drop = squeeze * (bottom - (l.box.y + l.box.h)) / reach);
+    L.forEach((l, k) => l.drop = r.cut.drops ? r.cut.drops[k] : squeeze * (bottom - (l.box.y + l.box.h)) / reach); // drops: only some pieces come apart, they settle a little
   }
   else r.set = {layers: [{canvas: r.img, box: {x: 0, y: 0, ...sizeOf(r.img)}, drop: 0}], base: r.selfBox, single: true}; // no exploded render yet: the room lifts as one piece
   // Baked once so hovering never blurs live: each layer's drop shadow, and the feathered patch over the room's old spot.
@@ -129,7 +147,9 @@ function explode(r, on) {
 // How much of the layer stack shows. Squeezed together, an exploded render's layers never line up the way the room
 // picture does (two bases, stray beams), so the real picture stays until the first lifted layer is well clear.
 // Scene 02's pieces line up with the room picture except the roof posts, which stand in front of the walls until the roof is clear.
-const shown = r => r.set.single ? r.anim.fade : r.anim.fade * (r.cut?.pieces ? smooth(.3, .75, r.anim.ps.at(-1).p) : smooth(.3, .6, r.anim.ps[1].p));
+// Scene 03 (drops): the room picture becomes a different-shaped tower, so it crossfades slowly, timed on the base layer
+// (which only ever fades in), not on a quick lift, so it never reads as a cut.
+const shown = r => r.set.single ? r.anim.fade : r.anim.fade * (r.cut?.pieces ? smooth(.3, .75, r.anim.ps.at(-1).p) : r.cut?.drops ? smooth(.05, .95, r.anim.ps[0].p) : smooth(.3, .6, r.anim.ps[1].p));
 let hovered = null;
 function setHover(r) {
   if (r === hovered || tourOn) return;
@@ -383,11 +403,11 @@ const Z_IN = [.1, .34], OPEN = [.34, .58], CLOSE = [.72, .86], Z_OUT = [.86, 1];
 $('#track').style.height = `${UNITS * PER_ROOM_VH + 100}vh`;
 const lenis = motion.matches ? null : new Lenis({lerp: .075, wheelMultiplier: .85});
 if (lenis) { gsap.ticker.add(t => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0); }
-// Snapping (Scene 01 and 02 cards): when scrolling stops, settle on the nearest stop, in tour units. Rooms past
-// Scene 02 get stops when their cards are written; scrolled past the last stop, nothing snaps.
+// Snapping (Scene 01–03 cards): when scrolling stops, settle on the nearest stop, in tour units. Rooms past
+// Scene 03 get stops when their cards are written; scrolled past the last stop, nothing snaps.
 const {ScrollTrigger} = window; gsap.registerPlugin(ScrollTrigger);
 if (lenis) lenis.on('scroll', ScrollTrigger.update);
-const STOPS = [0, INTRO, INTRO + .64, INTRO + 1]; // arrival open, arrival close = Scene 02 open, Scene 02 hold, Scene 02 close
+const STOPS = [0, INTRO, INTRO + .64, INTRO + 1, INTRO + 1.64, INTRO + 2]; // arrival, then each built room: open, hold, close
 ScrollTrigger.create({trigger: '#track', start: 0, end: 'max', snap: {
   snapTo: v => { const u = v * UNITS; if (u > STOPS.at(-1) + .1) return v; return STOPS.reduce((a, b) => Math.abs(b - u) < Math.abs(a - u) ? b : a) / UNITS; },
   duration: motion.matches ? {min: 0, max: 0} : {min: .4, max: .9}, delay: .15, ease: 'power2.inOut'}});
