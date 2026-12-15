@@ -11,13 +11,47 @@ function shapePath(g, s, ox) {
   g.closePath();
 }
 
+// Where the render's layers float apart with clear gaps, cut along the gaps instead: each separate piece is a
+// layer, bottom first. Specks join the piece nearest above or below them. spec.split: [k, outline] cuts piece k in
+// two where its layers touch (the part inside the outline becomes the layer above).
+function islandLayers(img, spec) {
+  const W = img.naturalWidth, H = img.naturalHeight, c = Object.assign(document.createElement('canvas'), {width: W, height: H});
+  const g = c.getContext('2d', {willReadFrequently: true}); g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, W, H).data, lab = new Int32Array(W * H).fill(-1), comps = [];
+  for (let s0 = 0; s0 < W * H; s0++) {
+    if (d[s0 * 4 + 3] < 60 || lab[s0] >= 0) continue;
+    const id = comps.length, st = [s0]; lab[s0] = id; let n = 0, y0 = H, y1 = 0;
+    while (st.length) { const i = st.pop(), x = i % W, y = (i / W) | 0; n++; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      for (const j of [x + 1 < W ? i + 1 : -1, x > 0 ? i - 1 : -1, y + 1 < H ? i + W : -1, y > 0 ? i - W : -1]) if (j >= 0 && lab[j] < 0 && d[j * 4 + 3] >= 60) { lab[j] = id; st.push(j); } }
+    comps.push({n, y0, y1});
+  }
+  const big = comps.map((c, id) => ({...c, id})).filter(c => c.n >= 400).sort((a, b) => b.y1 - a.y1); // bottom first
+  const home = new Int32Array(comps.length);
+  comps.forEach((c, id) => { const m = (c.y0 + c.y1) / 2; home[id] = big.reduce((best, b, k) => Math.abs((b.y0 + b.y1) / 2 - m) < Math.abs((big[best].y0 + big[best].y1) / 2 - m) ? k : best, 0); });
+  big.forEach((b, k) => home[b.id] = k);
+  const masks = big.map(() => new ImageData(W, H));
+  for (let i = 0; i < W * H; i++) if (lab[i] >= 0) { const m = masks[home[lab[i]]].data; m[i * 4 + 3] = 255; }
+  // Anti-aliased edge pixels below the threshold go with the piece next to them.
+  for (let i = 0; i < W * H; i++) if (lab[i] < 0 && d[i * 4 + 3]) { const x = i % W;
+    for (const j of [x + 1 < W ? i + 1 : -1, x > 0 ? i - 1 : -1, i + W < W * H ? i + W : -1, i - W]) if (j >= 0 && lab[j] >= 0) { masks[home[lab[j]]].data[i * 4 + 3] = 255; break; } }
+  const layers = masks.map(m => { const L = Object.assign(document.createElement('canvas'), {width: W, height: H}); L.getContext('2d').putImageData(m, 0, 0); return L; });
+  if (spec.split) {
+    const [k, outline] = spec.split, upper = Object.assign(document.createElement('canvas'), {width: W, height: H}), ug = upper.getContext('2d');
+    ug.drawImage(layers[k], 0, 0); ug.globalCompositeOperation = 'destination-in'; shapePath(ug, outline, spec.ox || 0); ug.fill();
+    const lg = layers[k].getContext('2d'); lg.globalCompositeOperation = 'destination-out'; shapePath(lg, outline, spec.ox || 0); lg.fill();
+    layers.splice(k + 1, 0, upper);
+  }
+  return layers.map(L => { const g2 = L.getContext('2d'); g2.globalCompositeOperation = 'source-in'; g2.drawImage(img, 0, 0); return {canvas: L}; });
+}
+
 export function splitLayers(img, spec) {
   const W = img.naturalWidth, H = img.naturalHeight, ox = spec.ox || 0, shapes = spec.layers;
+  if (spec.islands) return measure(img, spec, islandLayers(img, spec));
   // Pixels outside every outline join the layer whose height band they sit in (not the base),
   // so stray edges travel with their own layer instead of staying behind.
   const topOf = sh => sh === 'rest' ? H : sh.ellipse ? sh.ellipse[1] - sh.ellipse[3] : Math.min(...sh.map(p => p[1]));
   const tops = shapes.map(topOf);
-  const layers = shapes.map((shape, k) => {
+  return measure(img, spec, shapes.map((shape, k) => {
     const c = Object.assign(document.createElement('canvas'), {width: W, height: H}), g = c.getContext('2d');
     g.fillStyle = '#000';
     const bandTop = k ? tops[k] : (shapes.length > 1 ? tops[1] : 0), bandBottom = k ? tops[k - 1] === H ? (shapes.length > 1 ? tops[1] : H) : tops[k - 1] : H;
@@ -31,7 +65,11 @@ export function splitLayers(img, spec) {
     g.globalCompositeOperation = 'source-in';
     g.drawImage(img, 0, 0);
     return {canvas: c};
-  });
+  }));
+}
+
+function measure(img, spec, layers) {
+  const W = img.naturalWidth, H = img.naturalHeight;
 
   // Rows of solid pixels per column, to work out how far each layer drops to rest on the one below.
   const w = Math.ceil(W / STEP), h = Math.ceil(H / STEP);
