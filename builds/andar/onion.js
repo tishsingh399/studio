@@ -35,6 +35,18 @@ function cutout(img, step = 10) {
   for (const i of q) bg[i] = 1;
   while (q.length) { const i = q.pop(), x = i % W;
     for (const j of [x + 1 < W ? i + 1 : -1, x > 0 ? i - 1 : -1, i + W < W * H ? i + W : -1, i - W]) if (j >= 0 && !bg[j] && near(i, j)) { bg[j] = 1; q.push(j); } }
+  // The picture's own soft shadow under each bottom edge darkens too fast for the flood, which left a grey band with a
+  // ragged pale rim. Scanning up from the backdrop, everything below the edge's darkest line goes (the page draws its own shadow).
+  const lum = i => d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11;
+  for (let x = 0; x < W; x++) for (let y = H - 2; y > 0; y--) {
+    const i = y * W + x; if (bg[i] || !bg[i + W]) continue;
+    let ym = y, lm = lum(i); for (let k = 1; k <= 28 && y - k > 0 && !bg[i - k * W]; k++) { const l = lum(i - k * W); if (l < lm) { lm = l; ym = y - k; } }
+    if (ym < y && lm < 160) for (let yy = ym + 2; yy <= y; yy++) bg[yy * W + x] = 1;
+  }
+  // Pale specks left on lit edges: near-white pixels touching the backdrop go too (twice, for two-pixel specks).
+  for (let pass = 0; pass < 2; pass++) { const drop = [];
+    for (let i = W; i < W * H - W; i++) if (!bg[i] && lum(i) >= 226 && (bg[i - 1] || bg[i + 1] || bg[i - W] || bg[i + W])) drop.push(i);
+    for (const i of drop) bg[i] = 1; }
   const lab = new Int32Array(W * H).fill(-1); let best = -1, most = 0;
   for (let s0 = 0, id = 0; s0 < W * H; s0++) { if (bg[s0] || lab[s0] >= 0) continue; let n = 0; const st = [s0]; lab[s0] = id;
     while (st.length) { const i = st.pop(), x = i % W; n++;
@@ -371,6 +383,14 @@ const Z_IN = [.1, .34], OPEN = [.34, .58], CLOSE = [.72, .86], Z_OUT = [.86, 1];
 $('#track').style.height = `${UNITS * PER_ROOM_VH + 100}vh`;
 const lenis = motion.matches ? null : new Lenis({lerp: .075, wheelMultiplier: .85});
 if (lenis) { gsap.ticker.add(t => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0); }
+// Snapping (Scene 01 and 02 cards): when scrolling stops, settle on the nearest stop, in tour units. Rooms past
+// Scene 02 get stops when their cards are written; scrolled past the last stop, nothing snaps.
+const {ScrollTrigger} = window; gsap.registerPlugin(ScrollTrigger);
+if (lenis) lenis.on('scroll', ScrollTrigger.update);
+const STOPS = [0, INTRO, INTRO + .64, INTRO + 1]; // arrival open, arrival close = Scene 02 open, Scene 02 hold, Scene 02 close
+ScrollTrigger.create({trigger: '#track', start: 0, end: 'max', snap: {
+  snapTo: v => { const u = v * UNITS; if (u > STOPS.at(-1) + .1) return v; return STOPS.reduce((a, b) => Math.abs(b - u) < Math.abs(a - u) ? b : a) / UNITS; },
+  duration: motion.matches ? {min: 0, max: 0} : {min: .4, max: .9}, delay: .15, ease: 'power2.inOut'}});
 const maxScroll = () => Math.max(1, document.documentElement.scrollHeight - innerHeight);
 const unitY = u => u / UNITS * maxScroll();
 const inOut = gsap.parseEase('power2.inOut'), lift = gsap.parseEase('power3.inOut');
