@@ -2,8 +2,16 @@
 // poly: the room's outline on museum.webp, in that image's pixels (1152 x 864).
 export const museum = {
   title: 'Andar',
-  line: 'Andar is Hindi for “inside”. Scroll to walk through the rooms, or click one to go straight in.',
+  line: 'Andar is Hindi for “inside”. Scroll to walk in.',
   image: 'assets/museum.webp',
+  // Scene 01, Arrival (locked card: director-room/projects/andar/scenes/01-arrival.json).
+  // In museum.webp pixels. plinth: the whole museum's outline (both slab layers, the dome), measured from the
+  // picture by flooding the backdrop in from the edges, as a convex hull. box: its bounds. tree: where the camera aims, by eye.
+  arrival: {
+    plinth: [[86,561],[132,369],[196,225],[334,164],[484,127],[794,106],[855,121],[929,231],[1019,367],[1067,580],[810,767],[777,777],[390,777],[364,765],[215,670],[88,584]],
+    box: [86, 106, 1067, 777], tree: [565, 450],
+    closingLine: 'The first room: Everyday Things.',
+  },
 };
 
 export const rooms = [
@@ -11,13 +19,17 @@ export const rooms = [
     id: 'everyday-things', name: 'Everyday Things',
     text: 'Radios, telephones, toys and mechanical curiosities fill a room beneath exposed timber trusses. A collection imagined around the objects that accompany daily life.',
     poly: [[133,383],[199,223],[393,133],[552,193],[545,313],[433,370],[373,407],[253,403]],
-    image: 'assets/everyday-things.webp', layers: 'assets/everyday-things-exploded.webp',
-    // Layer outlines on the exploded render, bottom first, traced by eye (x measured from 276px).
-    cut: {names: ['Foundation', 'Floor', 'Walls', 'The collection', 'Roof trusses'], ox: 276, settle: 18, layers: ['rest',
-      [[105,640],[300,560],[485,650],[300,740]],
-      [[108,430],[330,395],[485,480],[485,690],[330,760],[108,640]],
-      [[120,212],[480,212],[470,410],[400,465],[290,470],[160,420],[120,400]],
-      [[120,20],[485,20],[485,215],[120,215]]]},
+    image: 'assets/everyday-things.webp',
+    // Scene 02 (locked card: director-room/projects/andar/scenes/02-everyday-things.json). Three edits of the room picture,
+    // each already in place on the same 1152x864 frame, bottom first; lift: how far each rises when open, in picture pixels.
+    cut: {names: ['The room', 'The collection', 'Roof trusses'],
+      // What each layer holds, said beside it while the room is open (only what is in the pictures).
+      about: ['Sandstone walls, the gallery railing and the floor. This part stays.', 'Radios and telephones on the gallery shelves, display cases, and the marble run in the middle.', 'The timber frame that carries the roof.'],
+      lift: [0, 286, 476], stagger: .2, pieces: [
+      'assets/everyday-things-shell.webp', 'assets/everyday-things-collection.webp', 'assets/everyday-things-roof.webp']},
+    // Where the room picture sits on museum.webp (x, y, scale), matched by pixels, so the push-in dissolves in place.
+    home: [98, 82, .484],
+    handoff: 'The second room: The Observatory.',
   },
   {
     id: 'observatory', name: 'The Observatory',
@@ -50,13 +62,10 @@ export const rooms = [
     text: 'Bookshelves, reading tables and a perforated screen make a room for stories.',
     poly: [[580,667],[643,567],[663,493],[807,387],[907,400],[1017,447],[1060,580],[767,773]],
     image: 'assets/library.webp', layers: 'assets/library-exploded.webp',
-    // Layer outlines on Tina's exploded Library render (1024x1536), bottom first, traced by eye.
-    cut: {settle: 18, names: ['Foundation', 'Floor', 'Walls and screen', 'Shelves and reading tables', 'Gallery', 'Roof'], layers: ['rest',
-      [[203,1205],[485,1118],[788,1206],[788,1230],[528,1360],[514,1354],[410,1302],[300,1260],[203,1224]],
-      [[188,798],[332,726],[712,792],[820,766],[820,975],[470,1170],[440,1160],[188,1040]],
-      [[210,538],[480,416],[802,532],[802,642],[500,780],[210,668]],
-      [[212,362],[465,242],[782,352],[788,412],[734,488],[238,482],[212,412]],
-      [[203,124],[450,6],[820,170],[820,200],[642,298],[380,222],[203,146]]]},
+    // Tina's exploded Library render (1024x1536): its layers float apart with clear gaps, so it is cut along the gaps
+    // (layers.js, islands). Only the floor touches the foundation: the outline splits the floor (by eye) off the bottom piece.
+    cut: {settle: 18, islands: true, names: ['Foundation', 'Floor', 'Walls and screen', 'Shelves and reading tables', 'Gallery', 'Roof'],
+      split: [0, [[203,1205],[485,1118],[788,1206],[788,1230],[528,1360],[514,1354],[410,1302],[300,1260],[203,1224]]]},
   },
   {
     id: 'courtyard', name: 'The Courtyard',
