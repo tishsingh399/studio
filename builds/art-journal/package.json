@@ -1,0 +1,1 @@
+{"name":"tinas-journal","private":true,"scripts":{"build":"node build.cjs","start":"node server.cjs","test":"node test.cjs"},"dependencies":{"react":"19.2.7","react-dom":"19.2.7"},"devDependencies":{"esbuild":"0.25.12","playwright":"1.61.1"}}
