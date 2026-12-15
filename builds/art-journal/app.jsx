@@ -194,6 +194,33 @@ function PaperDemo({exit}){
  <iframe ref={frame} title="StPageFlip sample comparison" sandbox="allow-scripts" referrerPolicy="no-referrer"/><button onClick={exit}>Back to journal</button></section>
 }
 
+function Clasp({shut,busy,toggle}){
+ const label=shut?'Release clasp and open journal':'Close journal with clasp'
+ return <button className="clasp" title={label} aria-label={label} disabled={busy}
+   onPointerDown={e=>e.stopPropagation()} onClick={toggle}>
+   <svg className="hasp" viewBox="0 0 100 56" aria-hidden="true">
+    <defs>
+     <linearGradient id="brass" x2="0.14" y2="1">
+      {['#754522','#f5c681','#fffae5','#daa459','#966032','#e4b16e','#fff0bb','#985923'].map((c,i)=><stop key={c} offset={i/7} stopColor={c}/>)}
+     </linearGradient>
+     <linearGradient id="pin" x2="1" y2="0">
+      {['#623719','#edb66a','#fffae0','#cf8c44','#81471e','#ffe6aa'].map((c,i)=><stop key={c} offset={i/5} stopColor={c}/>)}
+     </linearGradient>
+     <path id="bail" fillRule="evenodd" d="M2 14H33C47 14 48 5 68 5A23 23 0 0 1 68 51C48 51 47 42 33 42H2ZM13 20V36H33Q42 36 47 39A24 24 0 0 1 47 17Q42 20 33 20ZM54 28A14 14 0 1 0 82 28A14 14 0 1 0 54 28"/>
+    </defs>
+    <use href="#bail" y="2" fill="#78431d" stroke="#623617" strokeWidth="1.5"/>
+    <use href="#bail" fill="url(#brass)" stroke="#9a632e" strokeWidth="1.1"/>
+    <circle cx="68" cy="28" r="19" fill="none" stroke="url(#pin)" strokeWidth="2"/>
+    <path d="M13 16H32M13 38H32M54 13Q64 4 75 9" fill="none" stroke="#fff9df" strokeLinecap="round" strokeWidth="1.5"/>
+   </svg>
+   <svg className="knuckle" viewBox="0 0 20 56" aria-hidden="true">
+    <rect x="3" y="4" width="14" height="48" rx="5" fill="url(#pin)" stroke="#7d4924"/>
+    <rect x="1" y="13" width="18" height="30" rx="3" fill="url(#pin)" stroke="#79441b"/>
+    <path d="M3 15H17M3 41H17" stroke="#fff2c5"/>
+   </svg>
+ </button>
+}
+
 function App(){
 const [paper,showPaper]=state(false)
 const hingeTimer=useRef(),bookmark=useRef(0)
@@ -373,11 +400,11 @@ return <main className={flip?'moving':''} data-mode={mode} data-closed={shut?'ye
 {!shut&&!hinge&&<><div className="binding" style={{backgroundImage:'url('+art.pink+')'}}/></>}
 <Inserts/>
 <div className="paperBlock" aria-hidden="true">{[0,1,2,3,4].map(i=><i key={i} style={{"--i":i}}/>)}</div>
-{hinge||shut?<>{hinge&&<div className="still right bed">{sheet(hingePage)}</div>}<button className="board" disabled={!ready||!shut} aria-label="Open journal" onClick={()=>go(Math.min(bookmark.current,pages.length-1))}><div className="outside">{cover}</div>{hinge&&<div className="inside still left">{sheet(hingePage)}</div>}</button></>:<>
+{hinge||shut?<>{hinge&&<div className="still right bed">{sheet(hingePage)}</div>}<button className="board" disabled={!ready||!shut} aria-label="Open journal" onClick={()=>go(Math.min(bookmark.current,pages.length-1))}><div className="outside">{cover}<span className="catchStud" aria-hidden="true"/></div>{hinge&&<div className="inside still left">{sheet(hingePage)}</div>}</button></>:<>
 {sheet(flip?flip.b:page,!flip)}
 {flip&&<><div className={'still '+(forward?'left':'right')}>{sheet(flip.a)}</div><Curl turn={flip} sheet={sheet} done={commit=>{if(commit)P(flip.b);F(null)}}/></>}
 </>}
-<button className="clasp" aria-label={shut?'Release clasp and open journal':'Close journal with clasp'} disabled={hinge||!ready} onPointerDown={e=>e.stopPropagation()} onClick={()=>shut?go(Math.min(bookmark.current,pages.length-1)):closeBook()}><span/><b>{shut?'Open':'Close'}</b></button>
+<Clasp shut={shut} busy={!!flip||!ready} toggle={()=>shut?go(Math.min(bookmark.current,pages.length-1)):closeBook()}/>
 <Trinkets pulse={hinge?'hinge':'rest'}/>
 </div>
 </div>
