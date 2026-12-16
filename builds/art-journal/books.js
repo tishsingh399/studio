@@ -29,27 +29,32 @@ export async function shelfCover(id,cover){const list=await shelf();await write(
 
 export const blankPage=()=>({layout:'one',slots:[]})
 export const emptyArtBook=meta=>({edition:1,type:'art',title:meta.title,paper:meta.paper||'cream',sections:[],scans:{},pages:[blankPage(),blankPage()]})
-// Sample pages, so every book has something to turn and replace. Added once, after whatever is already there.
-const samples={
- watercolour:[['mock-swatches','sticker-palette'],['mock-lemon','sticker-mustard-tape'],['mock-dusk','sticker-name-stamp'],['mock-monstera','sticker-fern'],['mock-cottage','sticker-marigold-stamp'],['mock-swatches','sticker-marigold']],
- sketching:[['mock-teacup','sticker-coffee'],['mock-street','sticker-admit-one'],['mock-hand','sticker-pencil'],['mock-cottage','sticker-field-notes'],['mock-teacup','sticker-cat'],['mock-street','sticker-paper-clip']],
- lettering:[['mock-lettering','sticker-name-stamp'],['mock-lettering','sticker-gingham-tape'],['mock-lemon','sticker-wax-seal'],['mock-lettering','sticker-studio-26']]
+// Starter pages: empty frames with one sticker each, so every book has pages to turn and fill with real scans.
+const starters={
+ watercolour:['sticker-palette','sticker-mustard-tape','sticker-name-stamp','sticker-fern','sticker-marigold-stamp','sticker-marigold'],
+ sketching:['sticker-coffee','sticker-admit-one','sticker-pencil','sticker-field-notes','sticker-cat','sticker-paper-clip'],
+ lettering:['sticker-name-stamp','sticker-gingham-tape','sticker-wax-seal','sticker-studio-26']
 }
 export function withSamples(id,book){
- const list=samples[id]||samples.sketching,scans={...book.scans},pages=[...book.pages]
+ const pages=[...book.pages]
  if(pages.length%2)pages.push(blankPage())
- list.forEach(([mock,sticker],i)=>{
-  const key='sample-'+mock.slice(5)
-  scans[key]={name:'Sample '+mock.slice(5),mock}
-  pages.push({layout:'one',slots:[{scan:key,caption:'Sample · swap for your scan'}],stickers:[{s:sticker,x:i%2?24:74,y:i%3?16:82,w:sticker.includes('tape')?34:22,r:(i%2?-1:1)*(4+i*2)}]})
- })
- if(pages.length%2)pages.push(blankPage())
+ ;(starters[id]||starters.sketching).forEach((s,i)=>pages.push({layout:i%3===1?'two':'one',slots:[],stickers:[{s,x:i%2?22:78,y:i%3?14:86,w:s.includes('tape')?34:20,r:(i%2?-1:1)*(4+i*2)}]}))
  pages.push(blankPage(),blankPage())
- return {...book,scans,pages,samples:1}
+ return {...book,pages,samples:2}
+}
+// An earlier version filled starter pages with generated sample art. Take it out, keep everything of hers.
+function dropSampleArt(book){
+ const gone=new Set(Object.keys(book.scans).filter(k=>book.scans[k].mock))
+ if(!gone.size)return null
+ const scans=Object.fromEntries(Object.entries(book.scans).filter(([k])=>!gone.has(k)))
+ return {...book,scans,pages:book.pages.map(p=>({...p,slots:p.slots.map(s=>s&&gone.has(s.scan)?null:s)}))}
 }
 export async function loadBook(meta){
- const book=(await read('book:'+meta.id))??emptyArtBook(meta)
- if(book.type!=='art'||book.samples||/[?&]samples=0/.test(location.search))return book  // samples=0: tests start from an empty book
+ let book=(await read('book:'+meta.id))??emptyArtBook(meta)
+ if(book.type!=='art')return book
+ const cleaned=dropSampleArt(book)
+ if(cleaned){book=cleaned;await write('book:'+meta.id,book)}
+ if(book.samples||/[?&]samples=0/.test(location.search))return book  // samples=0: tests start from an empty book
  const next=withSamples(meta.id,book);await write('book:'+meta.id,next);return next
 }
 export const saveBook=(id,data)=>write('book:'+id,data)
@@ -64,7 +69,7 @@ export async function importScans(files,progress){
 
 // A backup is only accepted if every page points at scans it carries, so a bad file cannot break the book.
 export function validArtBook(b){
- const scanOk=o=>o&&typeof o.name==='string'&&(/^mock-[a-z-]+$/.test(o.mock)||/^data:image\/(webp|png|jpeg);base64,/.test(o.url)||/^[a-f0-9]{64}$/.test(o.ref))
+ const scanOk=o=>o&&typeof o.name==='string'&&(/^data:image\/(webp|png|jpeg);base64,/.test(o.url)||/^[a-f0-9]{64}$/.test(o.ref))
  return b?.type==='art'&&typeof b.title==='string'&&b.scans&&Object.values(b.scans).every(scanOk)&&Array.isArray(b.sections)
   &&b.sections.every(s=>typeof s.name==='string'&&Number.isInteger(s.spread))
   &&Array.isArray(b.pages)&&b.pages.length>=2&&b.pages.every(p=>['one','two'].includes(p?.layout)&&Array.isArray(p.slots)
