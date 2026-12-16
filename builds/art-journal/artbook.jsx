@@ -1,5 +1,6 @@
 import React,{useState,useEffect,useRef} from 'react'
 import {shelf,loadBook,saveBook,emptyArtBook,importScans,blankPage,validArtBook} from './books.js'
+import {Passport,Impressions} from './passport/Passport.jsx'
 import {Fold} from './app.jsx'
 
 const paths={prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',undo:'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',remove:'M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12'}
@@ -9,6 +10,7 @@ const slotsFor=p=>p.layout==='two'?2:1
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export function ArtBook({id}){
+ const [passport,setPassport]=useState(false)
  const [meta,setMeta]=useState(null),[data,setData]=useState(null),[spread,setSpread]=useState(0),[mode,setMode]=useState('read'),[tab,setTab]=useState('My scans'),[pick,setPick]=useState(null),[msg,setMsg]=useState(''),[name,setName]=useState('')
  // The book starts closed. 'opening' while the cover swings; flip is a page turn in progress.
  const [shut,setShut]=useState('closed'),[flip,setFlip]=useState(null)
@@ -83,6 +85,7 @@ export function ArtBook({id}){
       <button aria-label="Remove from page" title="Remove from page" onClick={()=>{setSlot(i,k,null);setPick(null)}}><Icon name="remove"/></button>
      </div>}
     </div>})}
+   {id==="lettering"&&i%2===1&&<Impressions data={data} spread={Math.floor(i/2)}/>}
    <span className="ab-folio">{i+1}</span>
   </div>
  }
@@ -90,7 +93,11 @@ export function ArtBook({id}){
  const sheet=(n,live=false)=><div className="sheet ab-sheet">{[n*2,n*2+1].map(i=>page(i,live))}</div>
  const scanKeys=Object.keys(scans)
  return <main className={'ab-app ab-paper-'+data.paper+(decorate?' ab-decorate':'')+(shut?' ab-'+shut:'')}>
-  <header className="ab-head"><a className="ab-back" href="#">‹ Shelf</a><h1>{data.title}</h1></header>
+  <header className={id==="lettering"?"ab-head ts-head":"ab-head"}><a className="ab-back" href="#">‹ Shelf</a><h1>{data.title}</h1>
+   {id==="lettering"&&<button className="ts-launch" disabled={!!flip||shut==="opening"} onClick={()=>setPassport(true)}>Passport</button>}
+  </header>
+  {passport&&<Passport data={data} spread={spread} change={change} close={()=>setPassport(false)}
+    visit={n=>{setPassport(false);setPick(null);if(shut){setSpread(n);open()}else go(n)}}/>}
   <div className="ab-stage"><div className="ab-frame">
    {sections.length>0&&<nav className="ab-ribbons" aria-label="Sections">{sections.map((s,i)=><button key={s.spread} className="ab-ribbon" style={{'--c':ribbonColours[i%8]}} aria-current={s===current} onClick={()=>go(s.spread)}>{s.name}</button>)}</nav>}
    <button className="ab-arrow ab-prev" aria-label="Previous pages" disabled={spread===0} onClick={()=>go(spread-1)}><Icon name="prev"/></button>
