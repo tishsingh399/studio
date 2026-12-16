@@ -60,7 +60,9 @@ export function ArtBook({id}){
 
  const {pages,scans}=data,spreads=Math.ceil(pages.length/2),left=spread*2
  function save(next){setSaved('saving');saveBook(id,next).then(()=>setSaved('saved'),()=>{setSaved('failed');hint('Could not save. Download a backup.')})}
- function change(next){status('');next={...next,rev:(data.rev||0)+1};history.current=[...history.current.slice(-19),data];latest.current=next;setData(next);save(next)}
+ // A real book never runs out: writing on the last spread adds a blank one after it.
+ const used=p=>p&&(p.slots.some(Boolean)||p.stickers?.length>0)
+ function change(next){status('');const n=next.pages.length;if(used(next.pages[n-1])||used(next.pages[n-2]))next={...next,pages:[...next.pages,blankPage(),blankPage()]};next={...next,rev:(data.rev||0)+1};history.current=[...history.current.slice(-19),data];latest.current=next;setData(next);save(next)}
  function undo(){let prev=history.current.pop();if(!prev)return hint('Nothing to undo');prev={...prev,rev:(data.rev||0)+1,backedUp:data.backedUp};latest.current=prev;setData(prev);setPick(null);save(prev)}
  // Heavier art paper: the turn settles more slowly and the corner lifts less than in the journal.
  function go(n){
@@ -146,6 +148,23 @@ export function ArtBook({id}){
   e.preventDefault();e.stopPropagation()
   addScans(Array.from(e.dataTransfer.files),target)
  }
+ function setStickers(i,f){setPage(i,{stickers:f(pages[i].stickers||[])})}
+ function addSticker(s){
+  const i=pick?.page??left+1
+  setStickers(i,list=>[...list,{s,x:25+Math.random()*50,y:20+Math.random()*60,w:s.includes('tape')?34:22,r:Math.round(Math.random()*16-8)}])
+  setPick({page:i,sticker:(pages[i].stickers||[]).length})
+ }
+ // Drag a sticker anywhere on its page; a tap without moving selects it.
+ function grabSticker(e,i,n){
+  if(e.target.closest('button'))return
+  e.stopPropagation();const el=e.currentTarget,box=el.parentElement.getBoundingClientRect(),x0=e.clientX,y0=e.clientY
+  let moved=false;el.setPointerCapture(e.pointerId)
+  el.onpointermove=m=>{if(Math.hypot(m.clientX-x0,m.clientY-y0)>3)moved=true;el.style.translate=(m.clientX-x0)+'px '+(m.clientY-y0)+'px'}
+  el.onpointerup=el.onpointercancel=u=>{el.onpointermove=el.onpointerup=el.onpointercancel=null;el.style.translate=''
+   if(!moved)return setPick(pick?.page===i&&pick?.sticker===n?null:{page:i,sticker:n})
+   const cl=v=>Math.max(0,Math.min(100,v))
+   setStickers(i,list=>list.map((t,j)=>j===n?{...t,x:cl(t.x+(u.clientX-x0)/box.width*100),y:cl(t.y+(u.clientY-y0)/box.height*100)}:t))}
+ }
  function addSpread(){change({...data,pages:[...pages,blankPage(),blankPage()]});setSpread(spreads);setPick(null)}
  function startSection(e){
   e.preventDefault();const n=name.trim();if(!n)return
@@ -202,7 +221,17 @@ export function ArtBook({id}){
        {live&&!shut?<button onClick={()=>setPassport(true)}>Open stamp register ↗</button>:<span>Open stamp register ↗</span>}
      </>}
     </div>}
-   {p.slots.some(slot=>slot?.scan)&&<span className="ab-folio">{i+1}</span>}
+   {(p.stickers||[]).map((t,n)=>{const on=decorate&&live&&pick?.page===i&&pick?.sticker===n
+    return <span key={n} className={'ab-stk'+(on?' ab-on':'')+(decorate&&live?' ab-stk-live':'')} style={{left:t.x+'%',top:t.y+'%',width:t.w+'%',rotate:t.r+'deg'}} onPointerDown={decorate&&live?e=>grabSticker(e,i,n):undefined}>
+     <img src={art[t.s]} alt="" draggable={false}/>
+     {on&&<span className="ab-stk-tools" role="toolbar" aria-label="Selected sticker">
+      <button aria-label="Smaller" onClick={()=>setStickers(i,l=>l.map((x,j)=>j===n?{...x,w:Math.max(6,x.w-4)}:x))}>−</button>
+      <button aria-label="Bigger" onClick={()=>setStickers(i,l=>l.map((x,j)=>j===n?{...x,w:Math.min(80,x.w+4)}:x))}>＋</button>
+      <button aria-label="Turn" onClick={()=>setStickers(i,l=>l.map((x,j)=>j===n?{...x,r:x.r+12}:x))}>↻</button>
+      <button aria-label="Remove sticker" onClick={()=>{setStickers(i,l=>l.filter((x,j)=>j!==n));setPick(null)}}>✕</button>
+     </span>}
+    </span>})}
+   {used(p)&&<span className="ab-folio">{i+1}</span>}
   </div>
  }
  // One spread as a single sheet, so the journal's fold can turn it.
@@ -222,20 +251,23 @@ export function ArtBook({id}){
     {flip&&<><div className={'still '+(flip.b>flip.a?'left':'right')}>{sheet(flip.a)}</div><Leaf turn={flip} face={i=>page(i,false)} done={commit=>{if(commit)setSpread(flip.b);setFlip(null)}}/></>}
    </div>
    {shut&&<button className="ab-cover" aria-label={'Open '+data.title} disabled={shut!=='closed'} onClick={open}>
-    <span className="ab-board-edge"/><span className="ab-cover-out"><Board book={meta}/></span><span className="ab-cover-in">{shut!=='closed'&&page(left,false)}</span>
+    <span className="ab-board-edge"/><span className="ab-cover-out"><Board book={meta} cover={data.cover}/></span><span className="ab-cover-in">{shut!=='closed'&&page(left,false)}</span>
    </button>}
   </div>
    <button className="ab-arrow ab-next" aria-label="Next pages" disabled={spread===spreads-1} onClick={()=>go(spread+1)}><Icon name="next"/></button>
   </div>{shut==='closed'&&<p className="ab-open-hint">Tap the cover to open</p>}</div>
 
   <section className={'ab-tray'+(decorate?' ab-show':'')} onDragOver={e=>e.preventDefault()} onDrop={e=>drop(e,pick)} aria-label="Decorate tray" inert={!decorate}>
-   <div className="ab-tabs" role="tablist">{['My scans','Layout','Book'].map(t=><button key={t} role="tab" aria-selected={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</div>
+   <div className="ab-tabs" role="tablist">{['My scans','Stickers','Layout','Book'].map(t=><button key={t} role="tab" aria-selected={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</div>
    <div className="ab-panel" role="tabpanel" aria-label={tab}>
     {tab==='My scans'&&<><div className="ab-grid">
       <button className="ab-swatch ab-add" onClick={()=>showPicker(pick)}>+ Add scans</button>
       {scanKeys.map(k=><button key={k} className="ab-swatch" aria-label={'Place '+scans[k].name} onClick={()=>place(k)}><ScanImg scan={scans[k]} kind="thumbs" alt=""/></button>)}
      </div>
      <p className="ab-hint">{scanKeys.length?'Tap a thumbnail to place it. Select a picture first to replace it.':'Tap +, drop an image on the page, or paste a copied image.'}</p></>}
+    {tab==='Stickers'&&<><div className="ab-grid">
+      {Object.keys(art).filter(k=>k.startsWith('sticker-')).map(k=><button key={k} className="ab-swatch ab-stk-pick" aria-label={'Add '+k.slice(8).replace(/-/g,' ')} onClick={()=>addSticker(k)}><img src={art[k]} alt=""/></button>)}
+     </div><p className="ab-hint">Tap a sticker to add it, then drag it on the page. Tap it again for size, turn and remove.</p></>}
     {tab==='Layout'&&<div className="ab-layout">
      {[left,left+1].map(i=><div key={i}><span>Page {i+1}</span><div className="ab-seg" role="group" aria-label={'Layout for page '+(i+1)}>
       {[['one','One scan'],['two','Two scans']].map(([v,l])=><button key={v} aria-pressed={pages[i].layout===v} onClick={()=>{setPage(i,{layout:v});setPick(null)}}>{l}</button>)}</div></div>)}
@@ -243,6 +275,9 @@ export function ArtBook({id}){
     </div>}
     {tab==='Book'&&<div className="ab-layout">
      <form onSubmit={startSection}><label htmlFor="ab-section">Start a section on this spread</label><div className="ab-row"><input id="ab-section" value={name} maxLength={24} placeholder={current?.spread===spread?current.name:'For example, Alphabets'} onChange={e=>setName(e.target.value)}/><button className="ab-soft">Add ribbon</button></div></form>
+     <div><span>Cover</span><div className="ab-covers" role="group" aria-label="Cover">
+      {['',...Object.keys(art).filter(k=>k.startsWith('cover-'))].map(k=><button key={k||'own'} aria-pressed={(data.cover||'')===k} aria-label={k?k.slice(6)+' cover':'Original cover'} onClick={()=>change({...data,cover:k||undefined})} style={k?{backgroundImage:`url(${art[k]})`}:{background:bindings[id]?.[0]||meta.color}}/>)}
+     </div></div>
      <div className="ab-row"><button className="ab-soft" onClick={backup}>Download backup</button><button className="ab-soft" onClick={()=>restore.current.click()}>Restore a backup</button></div>
      <p className="ab-hint">Every change saves on this Mac. Backups to your private GitHub library run on their own when the journal is opened with npm start.</p>
     </div>}

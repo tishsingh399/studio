@@ -93,3 +93,25 @@ main.ab-app,main.ab-app[data-volume=lettering],#root>main:not(.sh-app){backgroun
 /* Opening: a gentler lens, so the board rises toward you without ballooning past the mat. */
 .ab-app:is(.ab-opening,.ab-closing) .ab-book{perspective:3200px}
 .ab-app .ab-cover .ab-board-edge{width:3px;background:linear-gradient(90deg,#0003,#0005),var(--cover)}
+
+/* Page block like the passport's: stacked leaves show at each fore edge and the foot,
+   thicker on the side that holds more pages, so the stack moves as you read. */
+.ab-app:not(.ab-closed,.ab-opening,.ab-closing) .ab-spread:before,.ab-app:not(.ab-closed,.ab-opening,.ab-closing) .ab-spread:after{content:'';position:absolute;top:2px;bottom:-5px;z-index:-1;pointer-events:none;
+ background:repeating-linear-gradient(90deg,#f3ead6 0 1px,#c5b493 1px 1.6px,#ece2cc 1.6px 2.4px);box-shadow:0 2px 3px #0003}
+.ab-app:not(.ab-closed,.ab-opening,.ab-closing) .ab-spread:before{right:calc(100% - 4px);width:calc(3px + 10px * var(--read));border-radius:6px 0 0 6px}
+.ab-app:not(.ab-closed,.ab-opening,.ab-closing) .ab-spread:after{left:calc(100% - 4px);width:calc(3px + 10px * (1 - var(--read)));border-radius:0 6px 6px 0}
+.ab-app .ab-l,.ab-app .ab-r{box-shadow:0 1px 0 #efe9dc,0 2px 0 #cfc4b0,0 3px 0 #efe9dc,0 4px 1px #a99c85}
+
+/* Stickers sit on the page like paper on paper: a hairline contact shadow and a soft lift. */
+.ab-stk{position:absolute;z-index:3;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 1px #3a281a33) drop-shadow(1px 3px 3px #3a281a22);pointer-events:none}
+.ab-stk img{display:block;width:100%;height:auto;pointer-events:none}
+.ab-stk-live{pointer-events:auto;cursor:grab;touch-action:none}
+.ab-stk-live:active{cursor:grabbing;filter:drop-shadow(0 2px 2px #3a281a33) drop-shadow(3px 10px 10px #3a281a33)}
+.ab-stk.ab-on{outline:1.5px dashed #2f241999;outline-offset:4px}
+.ab-stk-tools{position:absolute;left:50%;top:100%;translate:-50% 10px;rotate:calc(var(--r,0deg) * -1);display:flex;gap:2px;padding:3px;border-radius:999px;background:#fffaf2;box-shadow:0 4px 12px #0003;white-space:nowrap}
+.ab-stk-tools button{width:28px;height:28px;border-radius:50%;font:15px/1 system-ui;color:#2f2419}
+.ab-stk-tools button:hover{background:#efe6d6;text-decoration:none}
+.ab-stk-pick img{width:100%;height:100%;object-fit:contain;padding:4px}
+.ab-covers{display:flex;gap:8px;margin-top:6px}
+.ab-covers button{width:44px;height:58px;border-radius:2px 5px 5px 2px;background-size:cover;background-position:center;box-shadow:0 1px 2px #0004,inset 3px 0 3px -2px #0005}
+.ab-covers button[aria-pressed=true]{outline:2px solid #2f2419;outline-offset:2px}

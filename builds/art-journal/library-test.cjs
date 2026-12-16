@@ -3,7 +3,7 @@
 // node library-test.cjs        (add --load 300 to time a library of 300 large scans)
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs'),os=require('os'),path=require('path')
 const {execFileSync:sh,spawn}=require('child_process')
-const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'journal-lib-')),port=5199,home='http://127.0.0.1:'+port+'/'
+const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'journal-lib-')),port=5199,home='http://127.0.0.1:'+port+'/?samples=0'
 const load=Number(process.argv[process.argv.indexOf('--load')+1])||0
 sh('git',['init','-q','--bare','-b','main',tmp+'/remote.git'])
 sh('git',['clone','-q',tmp+'/remote.git',tmp+'/clone'],{stdio:'ignore'})
@@ -75,8 +75,8 @@ const server=spawn('node',['server.cjs'],{cwd:__dirname,env:{...process.env,PORT
  await p.click('text="Restore latest"');await p.waitForSelector('.ab-msg:text("Restored")',{timeout:60000})
  await p.waitForFunction(()=>document.querySelector('.ab-page :is(figcaption,.ab-cap)')?.textContent==='Edited caption')
  await p.waitForFunction(()=>[...document.querySelectorAll('.ab-page img')].every(i=>i.naturalWidth))
- assert.equal(await p.textContent('.ab-count'),'1–2 of 4','latest version has the extra spread')
- await p.click('.ab-versions button >> nth=1');await p.waitForFunction(()=>document.querySelector('.ab-count').textContent==='1–2 of 2')
+ assert.equal(await p.textContent('.ab-count'),'1–2 of 6','latest version has the extra spread')
+ await p.click('.ab-versions button >> nth=1');await p.waitForFunction(()=>document.querySelector('.ab-count').textContent==='1–2 of 4')
  assert.equal(await shown(p),2,'earlier version restored with its images')
  await p.reload();await p.click('.ab-cover');await p.waitForSelector('.ab-cover',{state:'detached'})
  assert.equal(await shown(p),2,'restored book reopens from this browser alone')

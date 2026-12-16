@@ -39,6 +39,8 @@ async function book(id,data,version){
  const images=[]
  for(const scan of Object.values(data.scans)){
   if(scan.ref){if(!HASH.test(scan.ref)||!await scanFile(scan.ref))throw Error('A scan was not uploaded. Try again.');continue}
+  // Sample art ships with the journal, so there is nothing to store.
+  if(scan.mock){if(!/^mock-[a-z-]+$/.test(scan.mock))throw Error('Invalid scan.');continue}
   // Older books carry their images inline.
   const match=/^data:image\/(webp|jpeg|png);base64,([a-zA-Z0-9+/]+=*)$/.exec(scan.url)
   if(!match)throw Error('Invalid scan.')
@@ -113,7 +115,7 @@ http.createServer(async(req,res)=>{
  // Only this Mac, by its own name: blocks other sites and DNS rebinding.
  if(!hosts.includes(req.headers.host))return send(403,{})
  if(req.url==='/favicon.ico'){res.writeHead(204);return res.end()}
- if(req.method==='GET'&&(req.url==='/'||req.url==='/index.html')){
+ if(req.method==='GET'&&/^\/(index\.html)?(\?[^/]*)?$/.test(req.url)){
   res.setHeader('Content-Type','text/html; charset=utf-8')
   return res.end(await fs.readFile(path.join(__dirname,'index.html')))
  }
