@@ -31,3 +31,7 @@ Start with `npm start` and open http://127.0.0.1:5189/ (or localhost:5189). Use 
 Download backup still saves a single file with previews inside, for opening on another computer without GitHub.
 
 Tests: `node library-test.cjs` runs import, edit, reload, backup and restore against a throwaway local repository; add `--load 300` to time a large library.
+
+### Textures
+
+The desk is ambientCG Wood095 (CC0, ambientcg.com). The cutting mat (assets/cutting-mat.svg) and the leaf shade (assets/leaf-shadow.webp) are drawn in code. No generated images were added in this pass.

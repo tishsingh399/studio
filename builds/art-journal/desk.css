@@ -1,0 +1,55 @@
+/* One real desk. Maple is ambientCG Wood095 (CC0); the mat and leaf shade are drawn in code. */
+main.ab-app,main.ab-app[data-volume=lettering],#root>main:not(.sh-app){background:var(--light-window) center/cover no-repeat,var(--desk-maple) 50% 0/1300px,#d6b386!important;background-blend-mode:soft-light,normal!important}
+[data-volume=lettering] :is(.ab-head,.ab-back,.ab-open-hint){color:#2f2419}
+[data-volume=lettering] .ab-head :focus-visible{outline-color:#2f2419}
+
+/* A self-healing cutting mat under each art book. */
+.ab-frame{isolation:isolate}
+.ab-frame:before{content:'';position:absolute;left:50%;top:51%;width:116%;aspect-ratio:3/2;translate:-50% -50%;z-index:-1;border-radius:1.6% / 2.4%;background:var(--cutting-mat) center/100% 100%;
+ box-shadow:0 1px 0 #0f3a2a,0 2px 2px #2a1a0a40,0 10px 24px -6px #3d26104d;filter:saturate(.92)}
+.ab-decorate .ab-frame:before{width:108%}
+
+/* Dappled shade from a window plant, falling over the book and the mat. */
+.ab-stage{position:relative;overflow:clip}
+.ab-stage:after,.ts-leaves{content:'';position:absolute;inset:-12%;pointer-events:none;z-index:30;background:var(--leaf-shadow) 60% 20%/cover;mix-blend-mode:multiply;opacity:.26;filter:sepia(1) saturate(1.6) hue-rotate(-12deg) brightness(.85)}
+@media(prefers-reduced-motion:no-preference){.ab-stage:after,.ts-leaves{animation:sway 11s ease-in-out infinite alternate}}
+@keyframes sway{to{transform:translate(1.4%,-.8%) rotate(.6deg)}}
+
+/* Passport: a real object lying on the mat. */
+.ts-pass{background:linear-gradient(#0c2a1c38,#0c2a1c38),var(--light-window) center/cover no-repeat,var(--cutting-mat) center/cover,#1d6a4b!important;background-blend-mode:normal,soft-light,normal!important;perspective:1900px;overflow-x:clip}
+.ts-pass .ts-leaves{position:fixed;inset:-8%;opacity:.3;filter:none;z-index:0}
+.ts-pass .ts-strip{z-index:2}
+.ts-pass .ts-spread{--sx:0px;position:relative;z-index:1;transform:rotateX(7deg);perspective:1600px;box-shadow:none;border-radius:6px 10px 10px 6px}
+/* Cloth board under the pages, with its shadow on the mat. */
+.ts-spread:before{content:'';position:absolute;inset:-9px -12px -13px;z-index:-1;border-radius:14px;
+ background:linear-gradient(160deg,#ffffff1c,transparent 40%,#0003),var(--cloth-linen) 0 0/240px,#1c2a4d;background-blend-mode:normal,soft-light,normal;
+ box-shadow:inset 0 1px 1px #ffffff2e,inset 0 -2px 2px #0006,0 2px 2px #0c1a1480,calc(var(--sx) + 6px) 26px 30px -8px #0a1a12a6,calc(var(--sx)*1.6) 60px 70px -26px #0a1a1270}
+/* Page blocks: many leaves seen from the side, thicker under the fore edges. */
+.ts-pass .ts-left,.ts-pass .ts-right{overflow:visible}
+.ts-left:before,.ts-right:before{content:'';position:absolute;top:3px;bottom:-4px;width:7px;background:repeating-linear-gradient(90deg,#f3ead6 0 1px,#c5b493 1px 1.6px,#ece2cc 1.6px 2.4px);box-shadow:0 2px 3px #0003;z-index:-1}
+.ts-left:before{left:-6px;border-radius:5px 0 0 5px}
+.ts-right:before{right:-6px;border-radius:0 5px 5px 0}
+.ts-left:after,.ts-right:after{content:'';position:absolute;left:4px;right:4px;bottom:-5px;height:5px;background:repeating-linear-gradient(#f3ead6 0 1px,#c5b493 1px 1.7px);border-radius:0 0 4px 4px;z-index:-1}
+/* Each leaf curves down into the sewn gutter. */
+.ts-pass .ts-left{background:linear-gradient(90deg,#ffffff33,transparent 10%,transparent 78%,#6a48231a 92%,#3e240980 100%) ,var(--paper-cream) center/cover,#fbf3e0;background-blend-mode:normal,soft-light,normal;
+ box-shadow:inset 0 1px 0 #fff8,inset -2px 0 2px #4a2a0a40;border-radius:6px 2px 2px 6px}
+.ts-pass .ts-right{background:linear-gradient(270deg,#ffffff33,transparent 10%,transparent 80%,#6a48231f 93%,#3e240973 100%),var(--paper-cream) center/cover,#fbf3e0;background-blend-mode:normal,soft-light,normal;
+ box-shadow:inset 0 1px 0 #fff8;border-left:0;border-radius:2px 6px 6px 2px}
+.ts-pass .ts-left{backface-visibility:hidden}
+/* Thread at the centre fold. */
+.ts-right .ts-meta:first-child:before{content:'';position:absolute;left:-1px;top:18%;bottom:18%;width:2px;background:repeating-linear-gradient(#c9b48a 0 14px,transparent 14px 46px)}
+
+/* Index tabs on the fore edge, one per study; stamped studies take their ink. */
+.ts-tabs{position:absolute;top:9%;right:-26px;display:grid;gap:4px;z-index:-1}
+.ts-tabs span{display:block;width:30px;height:clamp(26px,5.4cqw,42px);padding:0 0 0 9px;border-radius:0 6px 6px 0;background:#efe5cf;color:#6a5a40;font:clamp(9px,1.1cqw,11px)/clamp(26px,5.4cqw,42px) 'Courier New',monospace;box-shadow:1px 1px 2px #0003,inset -2px 0 3px #0000001a;cursor:pointer;transition:translate .25s}
+.ts-tabs .ts-tab-on{background:var(--ink);color:#fff7e8}
+.ts-tabs .ts-tab-here{translate:5px 0}
+.ts-tabs span:hover{translate:4px 0}
+@media(max-width:680px){
+ .ts-pass .ts-spread{transform:none}
+ .ts-tabs{display:none}
+ .ts-left:before,.ts-right:before{display:none}
+ .ts-pass .ts-left,.ts-pass .ts-right{border-radius:8px 8px 0 0}
+ .ts-pass .ts-right{border-radius:0 0 8px 8px}
+}
+.ts-pass .ts-strip{text-shadow:0 1px 2px #062014,0 0 12px #06201499}
