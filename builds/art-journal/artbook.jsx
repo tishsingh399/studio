@@ -97,7 +97,7 @@ export function ArtBook({id}){
        {live&&!shut?<button onClick={()=>setPassport(true)}>Open stamp register ↗</button>:<span>Open stamp register ↗</span>}
      </>}
     </div>}
-   <span className="ab-folio">{i+1}</span>
+   {p.slots.some(slot=>slot?.scan)&&<span className="ab-folio">{i+1}</span>}
   </div>
  }
  // One spread as a single sheet, so the journal's fold can turn it.
@@ -112,7 +112,7 @@ export function ArtBook({id}){
   <div className="ab-stage"><div className="ab-frame">
    {sections.length>0&&<nav className="ab-ribbons" aria-label="Sections">{sections.map((s,i)=><button key={s.spread} className="ab-ribbon" style={{'--c':ribbonColours[i%8]}} aria-current={s===current} onClick={()=>go(s.spread)}>{s.name}</button>)}</nav>}
    <button className="ab-arrow ab-prev" aria-label="Previous pages" disabled={spread===0} onClick={()=>go(spread-1)}><Icon name="prev"/></button>
-   <div ref={bookRef} className="ab-book" style={{'--cover':bindings[id]?.[0]||meta.color||'#3f4a44'}}><div className="ab-spread">
+   <div ref={bookRef} className="ab-book" style={{'--read':spread/Math.max(1,spreads-1),'--cover':bindings[id]?.[0]||meta.color||'#3f4a44'}}><div className="ab-spread">
     {sheet(flip?flip.b:spread,!flip)}
     {flip&&<><div className={'still '+(flip.b>flip.a?'left':'right')}>{sheet(flip.a)}</div><Fold turn={flip} sheet={sheet} done={commit=>{if(commit)setSpread(flip.b);setFlip(null)}}/></>}
    </div>

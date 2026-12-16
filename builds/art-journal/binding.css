@@ -32,8 +32,6 @@
 .ab-cover-out:before{content:'';position:absolute;inset:1% -1.5% -1.2% 2%;border-radius:4px 10px 10px 4px;background:repeating-linear-gradient(90deg,#c6b691 0,#efe6ce 1px,#fff7e6 2px);box-shadow:2px 3px var(--cover),4px 6px 6px #0b070744}
 .ab-cover-out:after{content:'';position:absolute;bottom:-6%;right:18%;height:6%;width:3%;background:linear-gradient(90deg,#813c2199,#fff2,#65708155),#a5703d;clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%);rotate:-4deg}
 .ab-cover-out{box-shadow:12px 21px 28px -10px #24120566,3px 5px 5px #150b0555}
-.ab-spread{box-shadow:0 1px #968672,0 3px #e8dfcd,0 4px #afa28e,0 5px #f4eddf,0 6px 3px #291a0c66}
-.ab-cover-in{padding:12px 0 12px 12px;background:var(--cover)}
 .ab-cover-in .ab-page{width:100%;height:100%;padding:16% 14% 20%}
 :is(.ab-opening,.ab-closing) .ab-book{background:none;box-shadow:none}
 :is(.ab-opening,.ab-closing) .ab-book:before{content:'';position:absolute;inset:0 0 0 50%;border-radius:0 6px 6px 0;background:var(--cover);box-shadow:12px 18px 26px -8px #2f18075c}
@@ -116,10 +114,6 @@ main.ab-app[data-volume=lettering]{background-color:#285448!important;background
 .ab-cover-out{box-shadow:0 2px 3px #15090066,6px 12px 10px #26170645,22px 32px 34px -8px #230f076b}
 .ab-cover-out .bind{box-shadow:inset 1px 2px 2px #ffffff70,inset -2px -3px 5px #13090077}
 .ab-cover-out .bind:before{z-index:2;background:linear-gradient(90deg,#17090077,transparent 2%,#fff2 3%,transparent 5%,#01020666 6%,#fff4 6.8%,transparent 8%,transparent 99%,#0004),linear-gradient(124deg,#fff3,transparent 39%,#0a04012a)}
-.ab-page.ab-l{--light:linear-gradient(90deg,#51402a16,transparent 2%,#fff5 24%,transparent 71%,#59452d0d 88%,#291a0c28 97%,#27180955)}
-.ab-page.ab-r{--light:linear-gradient(90deg,#24150561,#38230c21 3%,#fff3 12%,transparent 28%,#5135190a 91%,#281d1212 99%,#fff5)}
-.ab-spread{border-radius:7px;box-shadow:0 1px #948979,0 2px #fff9ef,1px 3px #b3a997,1px 5px #f4eee2,2px 6px #aa9e8e,2px 7px #fff9df,3px 9px 5px #28180e66}
-.ab-book>.ab-spread>.ab-sheet{border-radius:7px}
 .ab-cover .ab-board-edge{inset:0 0 0 auto;width:5px;background:linear-gradient(90deg,#fff3,#0004),var(--cover);transform-origin:right;transform:rotateY(90deg);backface-visibility:visible}
 :is(.ab-opening,.ab-closing) .ab-book{translate:var(--slide) 0}
 :is(.ab-opening,.ab-closing) .ab-cover{transform:rotateY(var(--hinge))}
@@ -129,3 +123,15 @@ main.ab-app[data-volume=lettering]{background-color:#285448!important;background
 :is(.ab-opening,.ab-closing) .ab-spread:after{content:'';position:absolute;inset:-4% 0 -8% 50%;background:linear-gradient(90deg,#130b04db,#26170484 86%,#16090544);transform-origin:left;transform:scaleX(var(--reach));filter:blur(var(--blur));opacity:var(--cast);pointer-events:none;z-index:8}
 :is(.ab-opening,.ab-closing) .ab-book:after{content:'';position:absolute;inset:4% 50% -3% 1%;border-radius:8%;background:#160e04;filter:blur(18px);opacity:var(--landing);pointer-events:none}
 .ab-app .ab-dock{bottom:max(14px,env(safe-area-inset-bottom))}
+/* Each leaf bows away from the seam and has its own fore edge. */
+.ab-app .ab-book{--rim:clamp(5px,.85vw,10px);padding:var(--rim) calc(var(--rim)*1.55);border-radius:2.4% / 3.3%}
+.ab-app .ab-spread{box-shadow:none}
+.ab-app .ab-sheet{overflow:visible;border-radius:0}
+.ab-app .ab-page{--edge:#e9e3d7;--paper-shadow:#54452f54;--radius:7% 1.4% 1.4% 7% / 5% 1% 1% 5%;border-radius:var(--radius);transform-origin:right center;transform:skewY(.48deg);box-shadow:0 .7px 1px #34261666,var(--stack) 1px 1px var(--edge),var(--stack) 1.7px 1px var(--paper-shadow),calc(var(--stack)*1.65) 2px 1px var(--edge),calc(var(--stack)*1.9) 3px 3px #1b100866}
+.ab-app.ab-paper-black .ab-page{--edge:#393633;--paper-shadow:#151413}
+.ab-app .ab-l{--stack:calc(-1px - var(--read)*var(--rim)*.55);--light:linear-gradient(90deg,#291e1212,transparent 1.6%,#fff3 7%,transparent 52%,#62482408 78%,#62482412 91%,#4a361b25 98%,#30200c46);box-shadow:inset -1px 0 1px #21150021,var(--stack) 1px 1px var(--edge),calc(var(--stack)*1.55) 2px 3px #160f0761}
+.ab-app .ab-r{--stack:calc(1px + (1 - var(--read))*var(--rim)*.55);--radius:1.4% 7% 7% 1.4% / 1% 5% 5% 1%;transform-origin:left center;transform:skewY(-.38deg);--light:linear-gradient(90deg,#33261142,#5740240c 1.4%,#ffffff5e 4%,#fff2 11%,transparent 38%,#60462806 86%,#6046280c 98%,#35240a24)}
+.ab-app .ab-cover-in{padding:var(--rim) 0 var(--rim) calc(var(--rim)*1.55);background:var(--cover);border-radius:4.8% 0 0 4.8% / 3.3% 0 0 3.3%}
+.ab-app .ab-frame:after{opacity:.17}
+.ab-app .ab-book:before{border-radius:0 4.8% 4.8% 0 / 0 3.3% 3.3% 0}
+.ab-app:not(.ab-closed,.ab-opening,.ab-closing) .ab-book{box-shadow:1px 2px 1px #150d0944,3px 6px 6px #24170833,15px 21px 30px -12px #28180f69}
