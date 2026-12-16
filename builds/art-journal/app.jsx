@@ -361,14 +361,10 @@ function add(k,x=72,y=50,note=''){
 function newPage(){if(gesture.current||flip)return;change({...data,pages:[...pages,[]]});P(pages.length);S(null);reset();M('stick')}
 function order(d){let a=items.filter(o=>o!==sel);a.splice(clamp(items.indexOf(sel)+d,0,a.length),0,sel);update(a)}
 const [importing,showImport]=state(false)
-async function importFiles(files){
- let fresh={}
- for(const file of files)try{
- const src=await createImageBitmap(file),c=document.createElement('canvas'),s=Math.min(1,2400/Math.max(src.width,src.height))
- c.width=src.width*s;c.height=src.height*s;c.getContext('2d').drawImage(src,0,0,c.width,c.height);src.close()
- fresh['scan'+uid()]={name:file.name,url:c.toDataURL('image/webp',.94)}
- }catch{hint('Try a PNG, JPEG or WebP image')}
+async function importFiles(files,progress){
+ const {fresh,failed}=await importScans(files,progress)
  if(Object.keys(fresh).length){set(old=>({...old,scans:{...old.scans,...fresh}}));T('my scans');M('stick');if(!gallery)hint('Select a scan to place it')}
+ return {failed}
 }
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='Tina-Journal-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 async function loadFile(e){try{let b=JSON.parse(await e.target.files[0].text());if(!b.scans||!Array.isArray(b.pages)||b.pages.length<6||!Object.values(b.scans).every(o=>typeof o.name==='string'&&/^data:image\/(webp|png|jpeg);base64,/.test(o.url))||!b.pages.every(p=>Array.isArray(p)&&p.every(o=>[o.x,o.y,o.r,o.w].every(Number.isFinite)&&typeof o.note==='string'&&(o.key==='note'||Object.hasOwn(art,o.key)||Object.hasOwn(b.scans,o.key)))))throw Error()
@@ -513,6 +509,7 @@ createRoot(document.getElementById('root')).render(<Root/>)
 // The unit tests cut this file at the line above, so the shelf and art books live below it.
 // Imports are hoisted, so they still load before anything runs.
 import {ScanDialog} from './ScanDialog.jsx'
+import {importScans} from './books.js'
 import {Study} from './passport/Study.jsx'
 import {Shelf} from './shelf.jsx'
 import {ArtBook} from './artbook.jsx'

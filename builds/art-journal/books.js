@@ -7,6 +7,7 @@ export const defaults=[
  {id:'watercolour',type:'art',title:'Watercolour',paper:'white',color:'#2f6b5a'},
  {id:'sketching',type:'art',title:'Sketching',paper:'cream',color:'#7a4a1f'}
 ]
+import {addFiles,dataURL} from './library.js'
 const uid=()=>Math.random().toString(36).slice(2)
 
 let opening
@@ -29,22 +30,17 @@ export const emptyArtBook=meta=>({edition:1,type:'art',title:meta.title,paper:me
 export async function loadBook(meta){return (await read('book:'+meta.id))??emptyArtBook(meta)}
 export const saveBook=(id,data)=>write('book:'+id,data)
 
-// Scan pipeline: any image the browser can open becomes a WebP of at most 2400px on its long side,
-// the same treatment the journal gives its imports.
-export async function fileToScan(file){
- const src=await createImageBitmap(file),c=document.createElement('canvas'),s=Math.min(1,2400/Math.max(src.width,src.height))
- c.width=Math.round(src.width*s);c.height=Math.round(src.height*s);c.getContext('2d').drawImage(src,0,0,c.width,c.height);src.close()
- return {name:file.name,url:c.toDataURL('image/webp',.94)}
-}
-export async function importScans(files){
- const fresh={},failed=[]
- for(const file of files)try{fresh['scan'+uid()]=await fileToScan(file)}catch{failed.push(file.name)}
+// Scan pipeline: the shared library decodes JPEG, PNG, WebP, HEIC and multipage PDF.
+// The journal still keeps its scans inline, so it gets the library preview as a data URL.
+export async function importScans(files,progress){
+ const {added,failed}=await addFiles(files,progress),fresh={}
+ for(const it of added)fresh['scan'+uid()]={name:it.name,url:await dataURL(it.hash)}
  return {fresh,failed}
 }
 
 // A backup is only accepted if every page points at scans it carries, so a bad file cannot break the book.
 export function validArtBook(b){
- const scanOk=o=>o&&typeof o.name==='string'&&/^data:image\/(webp|png|jpeg);base64,/.test(o.url)
+ const scanOk=o=>o&&typeof o.name==='string'&&(/^data:image\/(webp|png|jpeg);base64,/.test(o.url)||/^[a-f0-9]{64}$/.test(o.ref))
  return b?.type==='art'&&typeof b.title==='string'&&b.scans&&Object.values(b.scans).every(scanOk)&&Array.isArray(b.sections)
   &&b.sections.every(s=>typeof s.name==='string'&&Number.isInteger(s.spread))
   &&Array.isArray(b.pages)&&b.pages.length>=2&&b.pages.every(p=>['one','two'].includes(p?.layout)&&Array.isArray(p.slots)

@@ -29,8 +29,7 @@ for(const [w,h] of [[1300,850],[833,585],[390,844]]){
  await p.click('.ab-r .ab-empty');await p.click('.scan-dialog input')
  await (await second).setFiles(['mockups/marigold.webp','mockups/script.webp'])
  await p.waitForSelector('[aria-label="Place script.webp"]')
- const url=await p.locator('[aria-label="Place bike.webp"] img').getAttribute('src')
- assert.match(url,/^data:image\/webp;base64,/,'scan is stored as WebP')
+ await p.waitForFunction(()=>document.querySelector('[aria-label="Place bike.webp"] img')?.src.startsWith('blob:'))
  assert.equal(await p.locator('.ab-r .ab-mat').count(),1)
  await p.click('text="Layout"');await p.click('[aria-label="Layout for page 2"] >> text=Two scans')
  await p.click('[aria-label="Add scan to spot 2 on page 2"]')
@@ -47,7 +46,7 @@ for(const [w,h] of [[1300,850],[833,585],[390,844]]){
  assert.equal(Object.keys(saved.scans).length,3);assert.equal(saved.pages[1].slots[1].caption,'Marigold, first proof')
 
  // Everything is still there after a reload.
- await p.reload();await p.click('.ab-cover');await p.waitForSelector('.ab-mat')
+ await p.reload();await p.click('.ab-cover');await p.waitForSelector('.ab-cover',{state:'detached'})
  assert.equal(await p.locator('.ab-mat').count(),3)
  assert.equal(await p.textContent('.ab-ribbon'),'Alphabets')
  assert.equal(await p.locator('figcaption').nth(2).textContent(),'Marigold, first proof')
