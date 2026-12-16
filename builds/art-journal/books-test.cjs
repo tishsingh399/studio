@@ -21,13 +21,21 @@ for(const [w,h] of [[1300,850],[833,585],[390,844]]){
   const r=await el.boundingBox()
   assert.ok(r.x>=cover.x&&r.y>=cover.y&&r.x+r.width<=cover.x+cover.width&&r.y+r.height<=cover.y+cover.height,'page inside binding')
  }
- await p.setInputFiles('.ab-app input[accept="image/*"]',['mockups/bike.webp','mockups/marigold.webp','mockups/script.webp'])
+ const chooser=p.waitForEvent('filechooser')
+ await p.click('.ab-add input')
+ await (await chooser).setFiles('mockups/bike.webp')
+ await p.waitForSelector('.ab-l .ab-mat')
+ const second=p.waitForEvent('filechooser')
+ await p.click('.ab-r .ab-file')
+ await (await second).setFiles(['mockups/marigold.webp','mockups/script.webp'])
  await p.waitForSelector('[aria-label="Place script.webp"]')
  const url=await p.locator('[aria-label="Place bike.webp"] img').getAttribute('src')
  assert.match(url,/^data:image\/webp;base64,/,'scan is stored as WebP')
- await p.click('[aria-label="Place bike.webp"]')                         // first empty spot: page 1
+ assert.equal(await p.locator('.ab-r .ab-mat').count(),1)
  await p.click('text="Layout"');await p.click('[aria-label="Layout for page 2"] >> text=Two scans')
- await p.click('[aria-label="Select spot 2 on page 2"]')            // choose the second spot, then a scan
+ const third=p.waitForEvent('filechooser')
+ await p.click('[aria-label="Add scan to spot 2 on page 2"]')
+ await (await third).setFiles([])
  await p.click('text="My scans"');await p.click('[aria-label="Place marigold.webp"]')
  await p.fill('[aria-label="Caption"]','Marigold, first proof')
  await p.click('text="Book"');await p.fill('#ab-section','Alphabets');await p.click('text=Add ribbon')
@@ -41,9 +49,9 @@ for(const [w,h] of [[1300,850],[833,585],[390,844]]){
 
  // Everything is still there after a reload.
  await p.reload();await p.click('.ab-cover');await p.waitForSelector('.ab-mat')
- assert.equal(await p.locator('.ab-mat').count(),2)
+ assert.equal(await p.locator('.ab-mat').count(),3)
  assert.equal(await p.textContent('.ab-ribbon'),'Alphabets')
- assert.equal(await p.locator('figcaption').nth(1).textContent(),'Marigold, first proof')
+ assert.equal(await p.locator('figcaption').nth(2).textContent(),'Marigold, first proof')
  assert.equal(await p.textContent('.ab-count'),'1–2 of 4')
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),w,'no sideways scroll')
 

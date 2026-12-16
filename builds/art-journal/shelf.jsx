@@ -70,6 +70,7 @@ export function Shelf(){
      <i>{b.type==='journal'?'journal':b.title}</i>
      <span className="sh-print" aria-hidden="true"/>
      {prefs.Ribbons!==false&&<span className="sh-ribbon" aria-hidden="true"/>}</a>)}
+    <a href="#passport" className="sh-pass" aria-label="Open passport"><span>✳</span>Passport<small>STUDIO　26</small></a>
     {prefs.Bookends!==false&&after.map(extra)}
     {prefs.Print!==false&&<span className="sh-faceout" aria-hidden="true"><img src={art.bike} alt=""/><em>Prints 2026</em></span>}
     {prefs.Stack!==false&&<img className="sh-thing sh-stack" src={art['book-stack']} alt=""/>}
@@ -77,7 +78,7 @@ export function Shelf(){
    </div>
    <img className="sh-board" src={art['shelf-oak']} alt=""/>
   </div></div>
-  <p className="sh-note">{failed?'This browser is not saving right now, so changes will be lost when you leave.':'Scans live only in this browser. Back up each book from its Book tab.'}</p>
+  <p className="sh-note">{failed?'This browser is not saving right now, so changes will be lost when you leave.':'Art books save locally. Use the Book tab for private backups.'}</p>
   {moving&&<div className="sh-lift" ref={lift} aria-hidden="true"><Cover b={moving.b}/></div>}
  </main>
 }

@@ -185,3 +185,17 @@ main.ab-app.ab-decorate{
  .ab-decorate .ab-prev{left:-52px}.ab-decorate .ab-next{right:-52px}
 }
 .ab-decorate .ab-frame:after{inset:-8% -2%}
+.ab-decorate .ab-empty,.ab-add{position:relative;cursor:pointer;text-align:center}
+.ab-file{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.ab-file::file-selector-button{cursor:pointer}
+.ab-empty:focus-within,.ab-add:focus-within{outline:2px solid #453221;outline-offset:2px}
+.ab-cloud{padding:8px 12px;border-top:1px solid #dfd7c9;display:flex;gap:5px;flex-wrap:wrap;align-items:center;font-size:12px;overflow:auto;max-height:45%;flex-shrink:0;margin-top:auto}
+.ab-cloud .ab-soft{font-size:12px;padding:7px!important}
+.ab-cloud [role=status]:empty{display:none}
+.sh-pass{display:flex;flex:none;flex-direction:column;justify-content:center;align-items:center;position:relative;width:94px;aspect-ratio:.72;background:linear-gradient(90deg,#0005,transparent 7%,#fff1 12%,transparent 75%,#0003),var(--cloth-linen) center/180px,#253b94;background-blend-mode:normal,soft-light;color:#ffe8a2;text-decoration:none;font:600 18px Arial;letter-spacing:-.06em;rotate:3deg;border-radius:3px 8px 8px 3px;box-shadow:2px 0 #ebe1bd,4px 0 #12225f,2px 3px 4px #27120966;margin:0 10px;transition:translate .2s}
+.sh-pass span{font:44px/1 Arial}
+.sh-pass small{font:8px monospace;letter-spacing:.08em;color:inherit;margin:12px 0 0}
+.sh-pass:hover{translate:0 -7px}
+@media(max-width:950px){.sh-row .sh-stack,.sh-row .sh-extra.sh-lean{display:none}}
+@media(max-width:810px){.sh-row .sh-faceout{display:none}}
+@media(max-width:500px){.sh-pass{width:19vw;font-size:3.8vw;margin:0 5px}.sh-pass span{font-size:9vw}.sh-pass small{font-size:1.6vw;margin-top:5px}.sh-row .sh-vase{margin-right:0;height:34%}.sh-row .sh-cat{height:23%}}
