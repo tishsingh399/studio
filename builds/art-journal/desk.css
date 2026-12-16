@@ -61,32 +61,8 @@ main.ab-app,main.ab-app[data-volume=lettering],#root>main:not(.sh-app){backgroun
 }
 .ts-pass .ts-strip{text-shadow:0 1px 2px #062014,0 0 12px #06201499}
 
-/* A turning leaf: two hinged panels of one sheet, so the free edge curls as it is pulled. */
-.ab-spread{perspective:2600px}
 .ab-grab{cursor:grab;touch-action:pan-y;user-select:none}
 .ab-grab img{-webkit-user-drag:none}
-.lf{position:absolute;top:0;bottom:0;width:50%;z-index:6;pointer-events:none;transform-style:preserve-3d}
-.lf-fwd{left:50%}.lf-back-turn{left:0}
-.lf-leaf{position:absolute;inset:0;display:flex;transform-style:preserve-3d;transform:rotateY(var(--turn))}
-.lf-fwd .lf-leaf{transform-origin:left center}
-.lf-back-turn .lf-leaf{transform-origin:right center;flex-direction:row-reverse}
-.lf-seg{position:relative;height:100%;transform-style:preserve-3d}
-.lf-inner{flex:0 0 58%}.lf-outer{flex:0 0 42%;transform:rotateY(var(--bend))}
-.lf-fwd .lf-outer{transform-origin:left center}.lf-back-turn .lf-outer{transform-origin:right center}
-.lf-face{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden}
-.lf-back{transform:rotateY(180deg)}
-.lf-page{position:absolute;top:0;height:100%;display:grid}
-.lf-page>.ab-page{width:100%;height:100%;box-shadow:none;transform:none;border-radius:0}
-/* Paper darkens as it lifts away from the light, most near the spine. */
-.lf-face:after{content:'';position:absolute;inset:0;pointer-events:none;opacity:var(--dim);background:linear-gradient(90deg,#2a1a0e59,#2a1a0e14)}
-.lf-back-turn .lf-face:not(.lf-back):after,.lf-fwd .lf-back:after{background:linear-gradient(270deg,#2a1a0e59,#2a1a0e14)}
-.lf-outer .lf-face:after{background:#2a1a0e26}
-/* The lifted leaf throws a soft shadow on the page below it, near the spine. */
-.lf-cast{position:absolute;top:0;bottom:0;pointer-events:none;background:linear-gradient(90deg,#2a1a0e66,#2a1a0e26 40%,#2a1a0e00);filter:blur(4px)}
-.lf-fwd .lf-cast-under{left:0;width:var(--reach);opacity:var(--under)}
-.lf-fwd .lf-cast-over{right:100%;width:var(--land);opacity:var(--over);transform:scaleX(-1);transform-origin:right}
-.lf-back-turn .lf-cast-under{right:0;width:var(--reach);opacity:var(--under);transform:scaleX(-1)}
-.lf-back-turn .lf-cast-over{left:100%;width:var(--land);opacity:var(--over)}
 
 /* Closed: the boards overhang the text block, so only a hairline of page edge shows at the fore edge and foot. */
 .ab-app .ab-cover-out:before{inset:.8% .2% .4% 1.5%;translate:2px 2px;border-radius:2px 8px 8px 2px;box-shadow:1px 1px 0 #0000001f}
@@ -115,3 +91,6 @@ main.ab-app,main.ab-app[data-volume=lettering],#root>main:not(.sh-app){backgroun
 .ab-covers{display:flex;gap:8px;margin-top:6px}
 .ab-covers button{width:44px;height:58px;border-radius:2px 5px 5px 2px;background-size:cover;background-position:center;box-shadow:0 1px 2px #0004,inset 3px 0 3px -2px #0005}
 .ab-covers button[aria-pressed=true]{outline:2px solid #2f2419;outline-offset:2px}
+
+/* A chosen cover wraps round onto the spine on the shelf. */
+.sh-row .sh-book[data-cover]{background-image:linear-gradient(90deg,#0003,#fff1 30%,#0002),var(--spine-art)!important;background-size:auto,auto 100%!important;background-position:0,30%!important;background-blend-mode:normal!important}

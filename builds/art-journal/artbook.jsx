@@ -1,13 +1,13 @@
 import {ScanDialog} from './ScanDialog.jsx'
 import {useCover} from './useCover.js'
 import React,{useState,useEffect,useRef} from 'react'
-import {shelf,loadBook,saveBook,emptyArtBook,blankPage,validArtBook} from './books.js'
+import {shelf,shelfCover,loadBook,saveBook,emptyArtBook,blankPage,validArtBook} from './books.js'
 import {addFiles,items,persist,dataURL} from './library.js'
 import {available,backup as upload,restore as download,versions} from './cloud.js'
 import {ScanImg} from './Scan.jsx'
 import {Board,bindings} from './Binding.jsx'
 import {Passport,Impressions} from './passport/Passport.jsx'
-import {Leaf} from './Leaf.jsx'
+import {Fold} from './app.jsx'
 
 const paths={prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',undo:'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',remove:'M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12'}
 const Icon=({name})=><svg viewBox="0 0 24 24" aria-hidden="true"><path d={paths[name]}/></svg>
@@ -67,21 +67,35 @@ export function ArtBook({id}){
  // Heavier art paper: the turn settles more slowly and the corner lifts less than in the journal.
  function go(n){
   n=Math.max(0,Math.min(spreads-1,n));if(n===spread||flip||shut)return
-  setPick(null);if(still())setSpread(n);else setFlip({a:spread,b:n,auto:true})
+  setPick(null);if(still())setSpread(n);else setFlip({a:spread,b:n,p:0})
  }
  function open(){setShut(still()?false:'opening')}
- // Take hold of a page: press anywhere on it and drag more than a few pixels toward the spine.
+ // The journal's turn: grab anywhere on a page and pull toward the spine; the corner you hold folds over.
  function press(e){
-  if(decorate||flip||shut||e.button!==0||still())return
-  const r=e.currentTarget.getBoundingClientRect(),dir=e.clientX>r.left+r.width/2?1:-1
-  if(spread+dir<0||spread+dir>=spreads)return
-  hold.current={id:e.pointerId,x:e.clientX,dir}
+  if(decorate||flip||shut||e.button!==0||still()||e.target.closest('button,a'))return
+  hold.current={id:e.pointerId,X:e.clientX,Y:e.clientY,rect:e.currentTarget.getBoundingClientRect()}
+  e.currentTarget.setPointerCapture(e.pointerId)
  }
  function drag(e){
-  const h=hold.current
-  if(!h||h.id!==e.pointerId||Math.abs(e.clientX-h.x)<6)return
-  hold.current=null;if((e.clientX-h.x)*h.dir>0)return  // pages turn toward the spine
-  setPick(null);setFlip({a:spread,b:spread+h.dir,grab:{id:e.pointerId,x:e.clientX}})
+  const g=hold.current;if(!g||g.id!==e.pointerId)return
+  const dx=e.clientX-g.X,dy=e.clientY-g.Y
+  if(!g.turn){
+   if(Math.hypot(dx,dy)<5||Math.abs(dx)<Math.abs(dy)*.8)return
+   const b=spread+(dx<0?1:-1);if(b<0||b>=spreads)return
+   g.turn={a:spread,b,p:0,drag:true,y0:g.Y-g.rect.top>g.rect.height/2?1:0};setPick(null);setFlip(g.turn)
+  }
+  const t=g.turn,now=performance.now()
+  t.dy=dy/g.rect.height
+  t.speed=t.last?(dx-t.last.dx)*(t.a-t.b)/Math.max(8,now-t.last.time):0
+  t.last={dx,time:now}
+  t.p=Math.max(0,Math.min(1,dx*(t.a-t.b)/(.82*g.rect.width)))
+  t.draw?.(t.p)
+ }
+ function release(e){
+  const g=hold.current;if(!g||g.id!==e.pointerId)return;hold.current=null
+  const t=g.turn;if(!t)return
+  t.drag=false;t.commit=t.p>.33||t.p>.055&&t.speed>.38&&performance.now()-t.last.time<110
+  t.finish?.(t.commit)
  }
  function closeCover(){if(!flip&&!shut){setMode('read');setPick(null);setShut(still()?'closed':'closing')}}
  function setPage(i,props){change({...data,pages:pages.map((p,j)=>j===i?{...p,...props}:p)})}
@@ -246,9 +260,9 @@ export function ArtBook({id}){
   <div className="ab-stage"><div className="ab-frame">
    {sections.length>0&&<nav className="ab-ribbons" aria-label="Sections">{sections.map((s,i)=><button key={s.spread} className="ab-ribbon" style={{'--c':ribbonColours[i%8]}} aria-current={s===current} onClick={()=>go(s.spread)}>{s.name}</button>)}</nav>}
    <button className="ab-arrow ab-prev" aria-label="Previous pages" disabled={spread===0} onClick={()=>go(spread-1)}><Icon name="prev"/></button>
-   <div ref={bookRef} onPointerDown={press} onPointerMove={drag} onPointerUp={()=>hold.current=null} className={'ab-book'+(decorate?'':' ab-grab')} style={{'--read':spread/Math.max(1,spreads-1),'--cover':bindings[id]?.[0]||meta.color||'#3f4a44'}}><div className="ab-spread">
+   <div ref={bookRef} onPointerDown={press} onPointerMove={drag} onPointerUp={release} onPointerCancel={release} className={'ab-book'+(decorate?'':' ab-grab')} style={{'--read':spread/Math.max(1,spreads-1),'--cover':bindings[id]?.[0]||meta.color||'#3f4a44'}}><div className="ab-spread">
     {sheet(flip?flip.b:spread,!flip)}
-    {flip&&<><div className={'still '+(flip.b>flip.a?'left':'right')}>{sheet(flip.a)}</div><Leaf turn={flip} face={i=>page(i,false)} done={commit=>{if(commit)setSpread(flip.b);setFlip(null)}}/></>}
+    {flip&&<><div className={'still '+(flip.b>flip.a?'left':'right')}>{sheet(flip.a)}</div><Fold turn={flip} sheet={sheet} done={commit=>{if(commit)setSpread(flip.b);setFlip(null)}}/></>}
    </div>
    {shut&&<button className="ab-cover" aria-label={'Open '+data.title} disabled={shut!=='closed'} onClick={open}>
     <span className="ab-board-edge"/><span className="ab-cover-out"><Board book={meta} cover={data.cover}/></span><span className="ab-cover-in">{shut!=='closed'&&page(left,false)}</span>
@@ -276,7 +290,7 @@ export function ArtBook({id}){
     {tab==='Book'&&<div className="ab-layout">
      <form onSubmit={startSection}><label htmlFor="ab-section">Start a section on this spread</label><div className="ab-row"><input id="ab-section" value={name} maxLength={24} placeholder={current?.spread===spread?current.name:'For example, Alphabets'} onChange={e=>setName(e.target.value)}/><button className="ab-soft">Add ribbon</button></div></form>
      <div><span>Cover</span><div className="ab-covers" role="group" aria-label="Cover">
-      {['',...Object.keys(art).filter(k=>k.startsWith('cover-'))].map(k=><button key={k||'own'} aria-pressed={(data.cover||'')===k} aria-label={k?k.slice(6)+' cover':'Original cover'} onClick={()=>change({...data,cover:k||undefined})} style={k?{backgroundImage:`url(${art[k]})`}:{background:bindings[id]?.[0]||meta.color}}/>)}
+      {['',...Object.keys(art).filter(k=>k.startsWith('cover-'))].map(k=><button key={k||'own'} aria-pressed={(data.cover||'')===k} aria-label={k?k.slice(6)+' cover':'Original cover'} onClick={()=>{change({...data,cover:k||undefined});shelfCover(id,k||undefined)}} style={k?{backgroundImage:`url(${art[k]})`}:{background:bindings[id]?.[0]||meta.color}}/>)}
      </div></div>
      <div className="ab-row"><button className="ab-soft" onClick={backup}>Download backup</button><button className="ab-soft" onClick={()=>restore.current.click()}>Restore a backup</button></div>
      <p className="ab-hint">Every change saves on this Mac. Backups to your private GitHub library run on their own when the journal is opened with npm start.</p>

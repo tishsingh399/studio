@@ -24,6 +24,8 @@ const read=k=>run('readonly',s=>s.get(k)),write=(k,v)=>run('readwrite',s=>s.put(
 
 // The list of books on the shelf. Written once on first visit so new books can be added to it later.
 export async function shelf(){const list=await read('shelf');if(list)return list;await write('shelf',defaults);return defaults}
+// The shelf keeps each book's chosen cover so its spine can show it without opening the book.
+export async function shelfCover(id,cover){const list=await shelf();await write('shelf',list.map(b=>b.id===id?{...b,cover}:b))}
 
 export const blankPage=()=>({layout:'one',slots:[]})
 export const emptyArtBook=meta=>({edition:1,type:'art',title:meta.title,paper:meta.paper||'cream',sections:[],scans:{},pages:[blankPage(),blankPage()]})
