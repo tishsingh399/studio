@@ -1,5 +1,6 @@
 import React,{useState,useEffect,useRef} from 'react'
 import {shelf,loadBook,saveBook,emptyArtBook,importScans,blankPage,validArtBook} from './books.js'
+import {Board,bindings} from './Binding.jsx'
 import {Passport,Impressions} from './passport/Passport.jsx'
 import {Fold} from './app.jsx'
 
@@ -33,6 +34,7 @@ export function ArtBook({id}){
   setPick(null);if(still())setSpread(n);else setFlip({a:spread,b:n,p:0,weight:.55,lift:.06})
  }
  function open(){setShut(still()?false:'opening')}
+ function closeCover(){if(!flip&&!shut){setMode('read');setPick(null);setShut(still()?'closed':'closing')}}
  function setPage(i,props){change({...data,pages:pages.map((p,j)=>j===i?{...p,...props}:p)})}
  function setSlot(i,k,value){const slots=[...pages[i].slots];slots[k]=value;setPage(i,{slots})}
  // Placing a scan: into the chosen spot, or else the first empty spot on this spread.
@@ -86,27 +88,34 @@ export function ArtBook({id}){
      </div>}
     </div>})}
    {id==="lettering"&&i%2===1&&<Impressions data={data} spread={Math.floor(i/2)}/>}
+   {id==='lettering'&&!decorate&&i<2&&!p.slots.some(Boolean)&&<div className="ts-front">
+     {i===0?<><div className="ts-script" role="img" aria-label="Sample lettering practice"/><em>Practice sheet</em></>:<>
+       <strong>Lettering<br/>passport</strong>
+       <span>Seven techniques, one stamp for each study.</span>
+       {live&&!shut?<button onClick={()=>setPassport(true)}>Open stamp register ↗</button>:<span>Open stamp register ↗</span>}
+     </>}
+    </div>}
    <span className="ab-folio">{i+1}</span>
   </div>
  }
  // One spread as a single sheet, so the journal's fold can turn it.
  const sheet=(n,live=false)=><div className="sheet ab-sheet">{[n*2,n*2+1].map(i=>page(i,live))}</div>
  const scanKeys=Object.keys(scans)
- return <main className={'ab-app ab-paper-'+data.paper+(decorate?' ab-decorate':'')+(shut?' ab-'+shut:'')}>
+ return <main data-volume={id} className={'ab-app ab-paper-'+data.paper+(decorate?' ab-decorate':'')+(shut?' ab-'+shut:'')}>
   <header className={id==="lettering"?"ab-head ts-head":"ab-head"}><a className="ab-back" href="#">‹ Shelf</a><h1>{data.title}</h1>
-   {id==="lettering"&&<button className="ts-launch" disabled={!!flip||shut==="opening"} onClick={()=>setPassport(true)}>Passport</button>}
+   {id==="lettering"&&<button className="ts-launch" disabled={!!flip||!!shut&&shut!=="closed"} onClick={()=>setPassport(true)}>Passport</button>}
   </header>
   {passport&&<Passport data={data} spread={spread} change={change} close={()=>setPassport(false)}
     visit={n=>{setPassport(false);setPick(null);if(shut){setSpread(n);open()}else go(n)}}/>}
   <div className="ab-stage"><div className="ab-frame">
    {sections.length>0&&<nav className="ab-ribbons" aria-label="Sections">{sections.map((s,i)=><button key={s.spread} className="ab-ribbon" style={{'--c':ribbonColours[i%8]}} aria-current={s===current} onClick={()=>go(s.spread)}>{s.name}</button>)}</nav>}
    <button className="ab-arrow ab-prev" aria-label="Previous pages" disabled={spread===0} onClick={()=>go(spread-1)}><Icon name="prev"/></button>
-   <div className="ab-book" style={{'--cover':meta.color||'#3f4a44'}}><div className="ab-spread">
+   <div className="ab-book" style={{'--cover':bindings[id]?.[0]||meta.color||'#3f4a44'}}><div className="ab-spread">
     {sheet(flip?flip.b:spread,!flip)}
     {flip&&<><div className={'still '+(flip.b>flip.a?'left':'right')}>{sheet(flip.a)}</div><Fold turn={flip} sheet={sheet} done={commit=>{if(commit)setSpread(flip.b);setFlip(null)}}/></>}
    </div>
-   {shut&&<button className="ab-cover" aria-label={'Open '+data.title} disabled={shut==='opening'} onClick={open} onAnimationEnd={e=>{if(e.target===e.currentTarget)setShut(false)}}>
-    <span className="ab-cover-out"><em className="ab-label">{data.title}</em></span><span className="ab-cover-in"/>
+   {shut&&<button className="ab-cover" aria-label={'Open '+data.title} disabled={shut!=='closed'} onClick={open} onAnimationEnd={e=>{if(e.target===e.currentTarget)setShut(shut==='closing'?'closed':false)}}>
+    <span className="ab-cover-out"><Board book={meta}/></span><span className="ab-cover-in">{shut!=='closed'&&page(left,false)}</span>
    </button>}
   </div>
    <button className="ab-arrow ab-next" aria-label="Next pages" disabled={spread===spreads-1} onClick={()=>go(spread+1)}><Icon name="next"/></button>
@@ -134,6 +143,7 @@ export function ArtBook({id}){
   </section>
 
   <div className="ab-dock" role="toolbar" aria-label="Book controls">
+   <button className="ab-shut" disabled={!!flip} onClick={closeCover}>Close</button>
    <div className="ab-seg" role="group" aria-label="Mode">{['read','decorate'].map(m=><button key={m} aria-pressed={mode===m} onClick={()=>{setMode(m);setPick(null)}}>{m==='read'?'Read':'Decorate'}</button>)}</div>
    <span className="ab-count" aria-live="polite">{left+1}–{left+2} of {pages.length}</span>
    <button className="ab-ico" aria-label="Undo" title="Undo" disabled={!history.current.length} onClick={undo}><Icon name="undo"/></button>

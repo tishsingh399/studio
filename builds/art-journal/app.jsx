@@ -303,6 +303,14 @@ function Clasp({shut,busy,toggle}){
 
 // Opened from the shelf: show a way back to it.
 const fromShelf=()=>typeof location!=='undefined'&&location.hash==='#journal'
+function ScrapCover(){
+ return <span className="scrap-cover"><span>Journal</span>
+  <img className="scrap-swan" src={art.swan} alt=""/>
+  <img className="scrap-tape" src={art.gingham} alt=""/>
+  <img className="scrap-ticket" src={art.cinema} alt=""/>
+  <img className="scrap-check" src={art.check} alt=""/>
+ </span>
+}
 function App(){
 const [paper,showPaper]=state(false)
 const hingeTimer=useRef(),bookmark=useRef(0)
@@ -464,7 +472,7 @@ function piece(original,live){
 function sheet(n,live=false){return <div className={pages[n]?.length?'sheet':'sheet blank'}>{pages[n]?.map(o=>piece(o,live))}</div>}
 const closed=page<0,opening=flip?.a===-1,closing=flip?.b===-1,forward=flip&&flip.b>flip.a
 const categories={...tray,'my scans':Object.keys(scans)}
-const cover=<div className="cover"><img src={art.cover}/><i style={{backgroundImage:'url('+art.pink+')'}}/></div>
+const cover=<ScrapCover/>
 const shut=closed&&!closing,hinge=opening||closing
 const hingePage=closing?flip.a:Math.max(0,page)
 const panel=sel&&mode==='stick'&&!flip
@@ -507,8 +515,9 @@ createRoot(document.getElementById('root')).render(<Root/>)
 import {Shelf} from './shelf.jsx'
 import {ArtBook} from './artbook.jsx'
 // Art books turn their pages with the same fold.
-export {Fold}
+export {Fold,ScrapCover}
 // Room, paper and cloth textures (the hyphenated names from assets/), for the stylesheets.
+for(const k of ['marigold','petal','sketch','checks','script'])document.documentElement.style.setProperty('--art-'+k,'url('+art[k]+')')
 for(const k in art)if(k.includes('-'))document.documentElement.style.setProperty('--'+k,'url('+art[k]+')')
 function Root(){
  const [route,setRoute]=state(location.hash.slice(1))
