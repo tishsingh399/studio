@@ -50,15 +50,14 @@ main.ab-app,#root>main:not(.sh-app){background:var(--light-window) center/cover 
 .ab-head h1{margin:0;text-align:center;font:400 26px/1 "Times New Roman",serif;letter-spacing:-.02em}
 .ab-stage{display:grid;place-items:center;padding:56px 16px 120px}
 .ab-frame{position:relative;width:min(900px,calc(100vw - 140px))}
-.ab-decorate .ab-stage{padding-top:52px}
-.ab-decorate .ab-frame{width:min(900px,calc(100vw - 140px),calc((100dvh - 400px)*1.36))}
+
 /* Cloth boards: the linen weave over the book's own colour. */
 .ab-book,.ab-cover-out{background-color:var(--cover);background-image:linear-gradient(90deg,#ffffff26,#0000 20%,#0000 80%,#0000002e),var(--cloth-linen);background-size:auto,256px;background-blend-mode:normal,soft-light}
 .ab-book{position:relative;perspective:2200px;aspect-ratio:1.36;border-radius:6px;padding:12px;box-shadow:16px 22px 30px -10px #3a281a59,2px 3px 4px #3a281a33}
 .ab-spread{position:relative;height:100%}
-.ab-book .ab-sheet{display:grid;grid-template-columns:1fr 1fr;border-radius:3px;overflow:hidden;background:none;box-shadow:none}
+.ab-book .ab-sheet{display:grid;grid-template: minmax(0,1fr) / repeat(2,minmax(0,1fr));border-radius:3px;overflow:hidden;background:none;box-shadow:none}
 .ab-book .still .ab-sheet{border-radius:0}
-.ab-page{position:relative;container-type:inline-size;display:flex;align-items:center;justify-content:center;gap:5cqi;padding:8cqi 7cqi 10cqi;background:var(--light),linear-gradient(var(--veil),var(--veil)),#f4ecdd var(--paper-cream) 0 0/900px;
+.ab-page{position:relative;container-type:inline-size;display:flex;align-items:center;justify-content:center;gap:5%;padding:12% 10% 15%;background:var(--light),linear-gradient(var(--veil),var(--veil)),#f4ecdd var(--paper-cream) 0 0/900px;
  /* Real paper is mostly flat: a faint grain under a wash of the paper colour, lit from the upper left. */
  --veil:#f4ecdde0;--light:linear-gradient(135deg,#fffaf21f,#0000 45%,#5a3d2a0d)}
 .ab-paper-white .ab-page{--veil:#faf8f3e6;background-color:#faf8f3;background-image:var(--light),linear-gradient(var(--veil),var(--veil)),var(--paper-white)}
@@ -143,3 +142,46 @@ main.ab-app,#root>main:not(.sh-app){background:var(--light-window) center/cover 
  .ab-tray{bottom:72px}
 }
 @media (prefers-reduced-motion:reduce){.sh-app *,.ab-app *{transition:none!important}}
+
+/* Allocate separate space for the book, tools and controls. */
+main.ab-app.ab-decorate{
+ display:grid;grid-template:"heading heading" auto "desk tools" minmax(0,1fr) "dock dock" auto / minmax(0,1fr) clamp(248px,24vw,320px);
+ height:100dvh;min-height:350px;padding:0 16px 14px;gap:14px
+}
+.ab-decorate .ab-head{grid-area:heading;padding-inline:4px}
+.ab-decorate .ab-stage{grid-area:desk;container-type:size;place-items:center;padding:30px 54px 12px}
+.ab-decorate .ab-frame{width:min(900px,100cqw,136cqh)}
+.ab-decorate .ab-tray{grid-area:tools;position:static;translate:none;width:100%;display:flex;flex-direction:column;min-height:0;transition:none}
+.ab-decorate .ab-panel{overflow:auto;min-height:0}
+.ab-decorate .ab-grid{max-height:none;grid-template-columns:repeat(auto-fill,minmax(66px,1fr))}
+.ab-decorate .ab-tabs{justify-content:space-between;padding-inline:6px}
+.ab-decorate .ab-tabs button{padding-inline:9px!important}
+.ab-decorate .ab-dock{grid-area:dock;position:static;translate:none;justify-self:center}
+.ab-decorate .ab-empty{display:grid;place-items:center;min-width:0;padding:0!important;color:#705f50;border:1px dashed #887668a6}
+.ab-empty span{font:22px/1 system-ui}
+.ab-decorate .ab-empty:hover,.ab-decorate .ab-empty.ab-on{background:#fff6}
+.ab-paper-black .ab-empty{color:#f8eedd;border-color:#eee9}
+.ab-decorate .ab-tools{max-width:150%;gap:0}
+.ab-decorate .ab-tools input{min-width:0;flex:1}
+.ab-decorate .ab-tools button{flex:none}
+.ab-mat,.ab-slot,.ab-mat img{min-width:0;min-height:0}
+.ab-mat .ab-cap,.ab-mat figcaption{overflow-wrap:anywhere}
+@media(max-width:700px) and (min-height:501px), (max-width:580px){
+ main.ab-app.ab-decorate{
+  grid-template:"heading" auto "desk" minmax(0,1fr) "tools" min(30dvh,242px) "dock" auto / minmax(0,1fr);
+  min-height:585px;gap:10px;padding:0 10px 10px
+ }
+ .ab-decorate .ab-stage{padding:26px 6px 62px}
+ .ab-decorate .ab-frame{width:min(100cqw,136cqh)}
+ .ab-decorate .ab-arrow{top:auto;bottom:-54px;margin:0}
+ .ab-decorate .ab-prev{left:calc(50% - 52px)}.ab-decorate .ab-next{right:calc(50% - 52px)}
+ .ab-decorate .ab-tabs{justify-content:flex-start}
+ .ab-decorate .ab-dock{max-width:100%;gap:2px}
+ .ab-decorate .ab-dock button{padding-inline:6px!important}
+ .ab-decorate .ab-count{font-size:11px}
+}
+@media(min-width:581px) and (max-width:700px) and (max-height:500px){
+ .ab-decorate .ab-arrow{top:50%;bottom:auto;margin-top:-22px}
+ .ab-decorate .ab-prev{left:-52px}.ab-decorate .ab-next{right:-52px}
+}
+.ab-decorate .ab-frame:after{inset:-8% -2%}

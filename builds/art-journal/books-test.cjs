@@ -2,7 +2,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs')
 const home='file://'+__dirname+'/index.html'
 ;(async()=>{const b=await chromium.launch(),errors=[]
-for(const [w,h] of [[1300,850],[390,844]]){
+for(const [w,h] of [[1300,850],[833,585],[390,844]]){
  const ctx=await b.newContext({viewport:{width:w,height:h},acceptDownloads:true}),p=await ctx.newPage();p.setDefaultTimeout(4000)
  p.on('pageerror',e=>errors.push(w+': '+e.message))
  // An existing journal save, as it would be before the shelf existed.
@@ -15,13 +15,19 @@ for(const [w,h] of [[1300,850],[390,844]]){
  await p.click('[href="#lettering"]');await p.click('.ab-cover');await p.waitForSelector('.ab-cover',{state:'detached'})
  assert.equal(await p.textContent('.ab-head h1'),'Lettering')
  await p.click('text="Decorate"')
+ const cover=await p.locator('.ab-book').boundingBox(),tray=await p.locator('.ab-tray').boundingBox()
+ assert.ok(cover.x+cover.width<=tray.x||cover.y+cover.height<=tray.y,'tray clear of book')
+ for(const el of await p.locator('.ab-page').all()){
+  const r=await el.boundingBox()
+  assert.ok(r.x>=cover.x&&r.y>=cover.y&&r.x+r.width<=cover.x+cover.width&&r.y+r.height<=cover.y+cover.height,'page inside binding')
+ }
  await p.setInputFiles('.ab-app input[accept="image/*"]',['mockups/bike.webp','mockups/marigold.webp','mockups/script.webp'])
  await p.waitForSelector('[aria-label="Place script.webp"]')
  const url=await p.locator('[aria-label="Place bike.webp"] img').getAttribute('src')
  assert.match(url,/^data:image\/webp;base64,/,'scan is stored as WebP')
  await p.click('[aria-label="Place bike.webp"]')                         // first empty spot: page 1
  await p.click('text="Layout"');await p.click('[aria-label="Layout for page 2"] >> text=Two scans')
- await p.click('[aria-label="Empty spot on page 2"] >> nth=1')            // choose the second spot, then a scan
+ await p.click('[aria-label="Select spot 2 on page 2"]')            // choose the second spot, then a scan
  await p.click('text="My scans"');await p.click('[aria-label="Place marigold.webp"]')
  await p.fill('[aria-label="Caption"]','Marigold, first proof')
  await p.click('text="Book"');await p.fill('#ab-section','Alphabets');await p.click('text=Add ribbon')

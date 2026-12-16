@@ -46,11 +46,30 @@ export function ArtBook({id}){
   if(!target)return hint('Both pages are full. Choose a scan on the page to replace it, or add a spread.')
   setSlot(target.page,target.slot,{scan:key,caption:scans[key].name.replace(/\.[^.]+$/,'')});setPick(target)
  }
+ function selectSpot(page,slot,occupied,on){
+  setPick(on&&occupied?null:{page,slot})
+  if(occupied)return
+  setTab('My scans')
+  if(!Object.keys(scans).length){
+   upload.current.dataset.place='yes'
+   upload.current.click()
+  }
+ }
  async function addScans(e){
+  const insert=e.target.dataset.place==='yes'
+  delete e.target.dataset.place
   const files=[...e.target.files];e.target.value='';if(!files.length)return
   const {fresh,failed}=await importScans(files)
   if(failed.length)hint('Could not read '+failed.join(', ')+'. Try a PNG, JPEG or WebP image.')
-  if(Object.keys(fresh).length){change({...data,scans:{...data.scans,...fresh}});setMode('decorate');setTab('My scans')}
+  const key=Object.keys(fresh)[0]
+  if(!key)return
+  const next={...data,scans:{...data.scans,...fresh}}
+  if(insert&&pick){
+   const slots=[...pages[pick.page].slots]
+   slots[pick.slot]={scan:key,caption:fresh[key].name.replace(/\.[^.]+$/,'')}
+   next.pages=pages.map((p,i)=>i===pick.page?{...p,slots}:p)
+  }
+  change(next);setMode('decorate');setTab('My scans')
  }
  function addSpread(){change({...data,pages:[...pages,blankPage(),blankPage()]});setSpread(spreads);setPick(null)}
  function startSection(e){
@@ -81,8 +100,8 @@ export function ArtBook({id}){
     const s=p.slots[k],scan=s&&scans[s.scan],on=pick?.page===i&&pick?.slot===k
     if(!decorate||!live)return <div key={k} className="ab-slot">{scan&&<figure className="ab-mat"><img src={scan.url} alt={s.caption}/><figcaption>{s.caption}</figcaption></figure>}</div>
     return <div key={k} className="ab-slot">
-     <button className={(scan?'ab-mat':'ab-empty')+(on?' ab-on':'')} aria-pressed={on} aria-label={scan?'Select '+s.caption:'Empty spot on page '+(i+1)} onClick={()=>setPick(on?null:{page:i,slot:k})}>
-      {scan?<><img src={scan.url} alt=""/><span className="ab-cap">{s.caption}</span></>:'Choose a scan from the tray'}
+     <button className={(scan?'ab-mat':'ab-empty')+(on?' ab-on':'')} aria-pressed={on} aria-label={scan?'Select '+s.caption:'Select spot '+(k+1)+' on page '+(i+1)} onClick={()=>selectSpot(i,k,scan,on)}>
+      {scan?<><img src={scan.url} alt=""/><span className="ab-cap">{s.caption}</span></>:<span aria-hidden="true">＋</span>}
      </button>
      {on&&scan&&<div className="ab-tools" role="toolbar" aria-label="Selected scan">
       <input aria-label="Caption" value={s.caption} maxLength={80} onChange={e=>setSlot(i,k,{...s,caption:e.target.value})}/>
@@ -127,10 +146,10 @@ export function ArtBook({id}){
    <div className="ab-tabs" role="tablist">{['My scans','Layout','Book'].map(t=><button key={t} role="tab" aria-selected={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</div>
    <div className="ab-panel" role="tabpanel" aria-label={tab}>
     {tab==='My scans'&&<><div className="ab-grid">
-      <button className="ab-swatch ab-add" onClick={()=>upload.current.click()}>+ Add scans</button>
+      <button className="ab-swatch ab-add" onClick={()=>{delete upload.current.dataset.place;upload.current.click()}}>+ Add scans</button>
       {scanKeys.map(k=><button key={k} className="ab-swatch" aria-label={'Place '+scans[k].name} onClick={()=>place(k)}><img src={scans[k].url} alt=""/></button>)}
      </div>
-     <p className="ab-hint">{scanKeys.length?'Choose a spot on the page, then a scan. With no spot chosen, a scan goes in the first empty one.':'No scans yet. Add scans brings them in from your computer.'}</p></>}
+     <p className="ab-hint">{scanKeys.length?'Choose a spot on the page, then a scan. With no spot chosen, a scan goes in the first empty one.':'Add scans from your device, then select a spot on the page.'}</p></>}
     {tab==='Layout'&&<div className="ab-layout">
      {[left,left+1].map(i=><div key={i}><span>Page {i+1}</span><div className="ab-seg" role="group" aria-label={'Layout for page '+(i+1)}>
       {[['one','One scan'],['two','Two scans']].map(([v,l])=><button key={v} aria-pressed={pages[i].layout===v} onClick={()=>{setPage(i,{layout:v});setPick(null)}}>{l}</button>)}</div></div>)}
