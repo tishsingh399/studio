@@ -136,11 +136,11 @@ main.ab-app[data-volume=lettering]{background-color:#285448!important;background
 .ab-app .ab-book:before{border-radius:0 4.8% 4.8% 0 / 0 3.3% 3.3% 0}
 .ab-app:not(.ab-closed,.ab-opening,.ab-closing) .ab-book{box-shadow:1px 2px 1px #150d0944,3px 6px 6px #24170833,15px 21px 30px -12px #28180f69}
 /* Shelf hanging */
-dialog.shelf-menu{width:min(340px,95vw);max-height:96dvh;overflow:visible;background:transparent;box-shadow:none;filter:drop-shadow(4px 8px 9px #30160442);color:#39291e;transform-origin:top center}
+dialog.shelf-menu{width:min(232px,94vw);max-height:96dvh;overflow:visible;background:transparent;box-shadow:none;filter:drop-shadow(2px 4px 5px #30160442);color:#39291e;transform-origin:top center}
 .shelf-menu::backdrop{background:#2f21101f}
 .shelf-menu .weave-top,.shelf-menu .weave-tail{display:block;width:100%;height:auto;pointer-events:none}
-.shelf-menu .woven-body{margin:-1px 4.7% 0;max-height:calc(94dvh - 165px);overflow:auto;padding:0 20px 9px;background:linear-gradient(90deg,#75401420,transparent 5%,transparent 95%,#75401425),var(--cloth-linen) center/120px,#ecdbbc;background-blend-mode:normal,soft-light;box-shadow:inset 4px 0 #9e7b5129,inset -4px 0 #9e7b5129;scrollbar-width:thin}
-.woven-body .sm-title{font:italic 25px Georgia}
+.shelf-menu .woven-body{margin:-1px 4.7% 0;max-height:calc(94dvh - 65px);overflow:auto;padding:2px 12px 6px;background:linear-gradient(90deg,#75401420,transparent 5%,transparent 95%,#75401425),var(--desk-linen) center/360px,#f4ebda;background-blend-mode:normal,soft-light;box-shadow:inset 4px 0 #9e7b5129,inset -4px 0 #9e7b5129;scrollbar-width:thin}
+.woven-body .sm-title{font:italic 18px Georgia}
 .woven-body .sm-title button{font:24px Georgia}
 .woven-body fieldset{margin:6px 0;padding:3px 0;border-color:#977e5d80}
 .woven-body legend{font:italic 16px Georgia;color:#5a402c}
@@ -160,3 +160,14 @@ dialog.shelf-menu{width:min(340px,95vw);max-height:96dvh;overflow:visible;backgr
 .book .sheet.blank:before{display:none}
 .book .sheet:after{border-radius:inherit;background:linear-gradient(90deg,transparent 46%,#5344320d 49%,#291a0e30 49.94%,#382a142b 50%,#fff3 50.5%,transparent 54%);pointer-events:none}
 .book:not(.folded):not(.folding):not(.unfolding)>.sheet{box-shadow:calc(-1px - 4px * var(--read)) 1px 1px #ddd8cf,calc(4px - 3px * var(--read)) 1px 1px #f3eee5,calc(7px - 5px * var(--read)) 2px 3px #8c7d68,1px 4px 4px #2b1c1138}
+
+.woven-body .sm-title button{min-width:26px;min-height:26px;padding:0;font:19px Georgia}
+.woven-body .sm-title button:focus-visible{outline-offset:-2px}
+.woven-body .sm-list button{width:100%;display:flex;justify-content:space-between;align-items:center;font:13px system-ui;border-top:1px solid #5f4c3424;border-radius:0;padding:7px 2px}
+.sm-list button span{color:#745d43;font:italic 13px Georgia}
+.woven-body .sm-back,.woven-body .sm-reset{min-height:26px;font:italic 13px Georgia;padding:4px 2px}
+.woven-body .sm-title{margin:0 0 5px}
+.woven-body fieldset{min-width:0;font-size:12px}
+.woven-body .sm-row button{min-width:26px}
+.woven-body fieldset>button{padding-inline:8px}
+.woven-body label{font-size:12px}

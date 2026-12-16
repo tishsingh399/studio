@@ -33,7 +33,7 @@ export function Shelf(){
   if(!books||moving)return
   e.preventDefault()
   const r=e.currentTarget.getBoundingClientRect()
-  menu({x:e.clientX||r.left,y:e.clientY||r.bottom})
+  menu(e.type==='contextmenu'?{x:e.clientX,y:e.clientY}:{x:r.right-232,y:r.bottom+10})
  }
  const lift=useRef(),slots=useRef({})
  useEffect(()=>{shelf().then(setBooks).catch(()=>{setBooks(defaults);setFailed(true)})},[])

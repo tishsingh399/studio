@@ -5,28 +5,7 @@ const dir=process.env.ART_REPO||path.resolve(__dirname,"../../../studio-art-priv
 const remote='https://github.com/'+repo+'.git'
 const run=async(cmd,...args)=>(await exec(cmd,args,{cwd:dir,timeout:60000,env:{...process.env,GIT_TERMINAL_PROMPT:'0'}})).stdout.trim()
 const git=(...args)=>run('git',...args)
-let busy=false,choosing=false
-// Only the local user can select paths. Never accept a path from the browser.
-async function chooseImages(){
- const script=`set chosen to choose file with prompt "Add scans to your journal" of type {"public.image"} with multiple selections allowed
- set output to ""
- repeat with f in chosen
-  set output to output & POSIX path of f & (ASCII character 0)
- end repeat
- return output`
- const {stdout}=await exec('/usr/bin/osascript',['-e',script],{timeout:120000})
- const files=stdout.trimEnd().split('\0').filter(Boolean)
- const images=[]
- const tmp=await fs.mkdtemp(path.join(require('node:os').tmpdir(),'journal-'))
- try{
-  for(const file of files.slice(0,12)){
-   const image=path.join(tmp,'image.png')
-   await exec('/usr/bin/sips',['-s','format','png','-Z','2400',file,'--out',image],{timeout:30000})
-   images.push({name:path.basename(file),data:await fs.readFile(image,'base64')})
-  }
-  return images
- }finally{await fs.rm(tmp,{recursive:true,force:true})}
-}
+let busy=false
 async function sync(id,book){
  await fs.access(path.join(dir,'.git')).catch(()=>{throw Error('Private library is not configured on this computer.')})
  const visibility=await run('gh','repo','view',repo,'--json','visibility','--jq','.visibility')
@@ -72,13 +51,6 @@ http.createServer(async(req,res)=>{
  }
  const match=/^\/library\/(sketching|watercolour|lettering)$/.exec(req.url)
  if(req.headers.origin!=='http://'+host||req.method!=='POST'||req.headers['content-type']!=='application/json')return send(403,{})
- if(req.url==='/choose-images'){
-  if(choosing||process.platform!=='darwin')return send(409,{})
-  choosing=true
-  try{return send(200,await chooseImages())}
-  catch(e){return e.stderr?.includes('(-128)')?send(200,[]):send(500,{})}
-  finally{choosing=false}
- }
  if(!match)return send(404,{})
  if(busy)return send(409,{error:'Another book is syncing. Try again in a moment.'})
  busy=true

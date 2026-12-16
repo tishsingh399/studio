@@ -206,10 +206,8 @@ main.ab-app.ab-decorate{
 .scan-dialog>div:first-child button{font:25px Arial;width:36px;height:36px}
 .scan-dialog section{margin-top:14px;padding:26px 8px;border:1px dashed #9e8269;border-radius:10px;text-align:center;background:#f7eedf}
 .scan-dialog section>div{justify-content:center;flex-wrap:wrap;margin-top:15px}
-.scan-dialog section button,.scan-dialog label{position:relative;padding:10px 12px!important;border-radius:8px;background:#30261e;color:#fff;cursor:pointer}
-.scan-dialog label{background:#fffaf1;color:#30261e;border:1px solid #cfbeac}
-.scan-dialog input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.scan-dialog label:focus-within{outline:2px solid}
+.scan-dialog input{max-width:100%;font:13px system-ui;cursor:pointer}
+.scan-dialog input::file-selector-button{padding:10px 14px;background:#342c25;color:white;border:0;border-radius:8px;margin-right:10px;cursor:pointer}
 .scan-dialog [role=status]:not(:empty){display:block;padding:12px 4px 0}
 .scan-existing{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .scan-existing img{width:100%;aspect-ratio:1;object-fit:contain}
