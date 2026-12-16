@@ -1,0 +1,57 @@
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+const {pathToFileURL}=require('node:url')
+async function check(p,home,width,height){
+ p.setDefaultTimeout(5000)
+ const click=s=>p.locator(s).click()
+ await p.setViewportSize({width,height})
+ await p.goto(home)
+ await p.locator('.sh-book').first().waitFor()
+ await p.locator('.sh-board').click({button:'right'})
+ await p.getByText('Walnut',{exact:true}).click()
+ await click('[aria-label="Move Lettering left"]')
+ await click('[aria-label="Done"]')
+ await p.reload()
+ assert.equal(await p.locator('.sh-book').first().getAttribute('href'),'#lettering')
+ assert.equal(await p.locator('.sh-app').getAttribute('data-wood'),'Walnut')
+ await click('.sh-custom')
+ await click('.sm-reset')
+ await click('[aria-label="Done"]')
+ await click('[href="#lettering"]')
+ await click('.ab-cover')
+ await click('.ts-front button')
+ for(let i=0;i<7;i++){
+  await p.locator('.ts-grid button').nth(i).click()
+  await click('.ts-study')
+  assert.equal(await p.locator('.ts-study').getAttribute('aria-pressed'),'true')
+  await click('.ts-press')
+  assert.equal(await p.locator('.ts-earned').count(),i+1)
+ }
+ await click('.ts-strip button')
+ await click('[aria-label="Undo"]')
+ assert.equal(await p.locator('.ts-impressions .ts-seal').count(),6)
+ await click('.ts-launch')
+ await click('.ts-press')
+ await click('.ts-strip button')
+ await click('.ab-shut')
+ await p.waitForSelector('.ab-closed')
+ await p.reload()
+ await click('.ts-launch')
+ assert.equal(await p.locator('.ts-earned').count(),7)
+ await click('.ts-press')
+ await p.waitForSelector('.ab-cover',{state:'detached'})
+ assert.equal(await p.locator('.ts-impressions .ts-seal').count(),7)
+ await click('.ab-back')
+ await p.waitForSelector('.sh-book')
+ return width
+}
+if(require.main===module)(async()=>{
+ const browser=await chromium.launch()
+ try{
+  for(const [w,h] of [[1280,820],[390,844]]){
+   const page=await browser.newPage({reducedMotion:w===390?'reduce':'no-preference'})
+   await check(page,pathToFileURL(__dirname+'/index.html').href,w,h)
+   await page.close()
+  }
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})
