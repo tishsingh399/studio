@@ -23,4 +23,4 @@ Add an original-resolution export, a backup reminder, and a read-only edition. C
 
 ## Development
 
-Run npm install, npm run build and npm start in this folder. The standalone index.html contains the sample asset map. The build reads that map back before bundling the source, so keep index.html in the checkout. Run node stick-test.cjs and node motion-test.cjs for isolated tests. Install Playwright Chromium for npm test.
+Run npm install, npm run build and npm start in this folder. The standalone index.html contains the sample asset map. The build reads that map back before bundling the source, so keep index.html in the checkout. Run node stick-test.cjs, node motion-test.cjs and node books-test.cjs for isolated tests. Install Playwright Chromium for npm test.
