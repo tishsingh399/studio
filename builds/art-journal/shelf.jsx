@@ -78,7 +78,7 @@ export function Shelf(){
    </div>
    <img className="sh-board" src={art['shelf-oak']} alt=""/>
   </div></div>
-  <p className="sh-note">{failed?'This browser is not saving right now, so changes will be lost when you leave.':'Art books save locally. Use the Book tab for private backups.'}</p>
+  <p className="sh-note">{failed?'This browser is not saving right now, so changes will be lost when you leave.':'Art books save on this Mac and back up to your private library on their own.'}</p>
   {moving&&<div className="sh-lift" ref={lift} aria-hidden="true"><Cover b={moving.b}/></div>}
  </main>
 }
