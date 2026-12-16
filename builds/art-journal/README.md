@@ -35,3 +35,4 @@ Tests: `node library-test.cjs` runs import, edit, reload, backup and restore aga
 ### Textures
 
 The desk is ambientCG Wood095 (CC0, ambientcg.com). The cutting mat (assets/cutting-mat.svg) and the leaf shade (assets/leaf-shadow.webp) are drawn in code. The stickers (assets/sticker-*) and extra covers (assets/cover-*) were cut from Higgsfield sheets, 0.75 credits each. Each book gets a few starter pages with empty frames and a sticker, added once, for your own scans.
+- Desk objects (`assets/desk-*`), bookmark charms (`assets/charm-*`) and six more covers came from three more Higgsfield sheets (0.75 credits each), cut out in code.

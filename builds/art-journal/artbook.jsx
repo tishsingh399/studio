@@ -12,6 +12,12 @@ import {Fold} from './app.jsx'
 const paths={prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',undo:'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',remove:'M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12'}
 const Icon=({name})=><svg viewBox="0 0 24 24" aria-hidden="true"><path d={paths[name]}/></svg>
 const ribbonColours=['#b0245f','#2f6b5a','#7a4a1f','#2d5a8a','#8a3a8f','#5a5a1f','#a63a2a','#3d4a5c']
+// Real objects lying on the desk around each open book: [art key, x %, y %, width %, turn°], all relative to the book's frame.
+const deskSets={
+ watercolour:[['desk-paint-tin',-23,22,19,-7],['desk-brush',108,58,22,-38],['desk-ink',-15,78,7,4],['desk-mustard-roll',106,12,10,0],['desk-twine',-19,52,8,0]],
+ sketching:[['desk-pencils',-20,46,24,84],['desk-eraser',-13,84,8,12],['desk-sharpener',106,24,8,-14],['desk-bulldog',107,70,11,18],['desk-paper-clip',-12,10,5,32]],
+ lettering:[['desk-stamp',-20,22,11,-18],['desk-ink-pad',-19,68,13,0],['desk-brush-pen',108,34,18,-62],['desk-wax-seal',106,80,7,0],['desk-gingham-roll',-12,94,8,0]]}
+const charms={watercolour:'charm-palette',sketching:'charm-moon',lettering:'charm-t'}
 const slotsFor=p=>p.layout==='two'?2:1
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 // A content change bumps rev; backedUp.rev is the last one safely on GitHub.
@@ -251,6 +257,7 @@ export function ArtBook({id}){
  // One spread as a single sheet, so the journal's fold can turn it.
  const sheet=(n,live=false)=><div className="sheet ab-sheet">{[n*2,n*2+1].map(i=>page(i,live))}</div>
  const scanKeys=Object.keys(scans)
+ const charm=data.charm??charms[id]??'charm-heart'
  return <main data-volume={id} className={'ab-app ab-paper-'+data.paper+(decorate?' ab-decorate':'')+(shut?' ab-'+shut:'')}>
   <header className={id==="lettering"?"ab-head ts-head":"ab-head"}><a className="ab-back" href="#">‹ Shelf</a><h1>{data.title}</h1>
    {id==="lettering"&&<button className="ts-launch" disabled={!!flip||!!shut&&shut!=="closed"} onClick={()=>setPassport(true)}>Passport</button>}
@@ -258,12 +265,14 @@ export function ArtBook({id}){
   {passport&&<Passport data={data} spread={spread} change={change} close={()=>setPassport(false)}
     visit={n=>{setPassport(false);setPick(null);if(shut){setSpread(n);open()}else go(n)}}/>}
   <div className="ab-stage"><div className="ab-frame">
+   {!decorate&&<div className="ab-desk-things" aria-hidden="true">{(deskSets[id]||deskSets.sketching).map(([k,x,y,w,r])=>art[k]&&<img key={k} src={art[k]} alt="" style={{left:x+'%',top:y+'%',width:w+'%',rotate:r+'deg'}}/>)}</div>}
    {sections.length>0&&<nav className="ab-ribbons" aria-label="Sections">{sections.map((s,i)=><button key={s.spread} className="ab-ribbon" style={{'--c':ribbonColours[i%8]}} aria-current={s===current} onClick={()=>go(s.spread)}>{s.name}</button>)}</nav>}
    <button className="ab-arrow ab-prev" aria-label="Previous pages" disabled={spread===0} onClick={()=>go(spread-1)}><Icon name="prev"/></button>
    <div ref={bookRef} onPointerDown={press} onPointerMove={drag} onPointerUp={release} onPointerCancel={release} className={'ab-book'+(decorate?'':' ab-grab')} style={{'--read':spread/Math.max(1,spreads-1),'--cover':bindings[id]?.[0]||meta.color||'#3f4a44'}}><div className="ab-spread">
     {sheet(flip?flip.b:spread,!flip)}
     {flip&&<><div className={'still '+(flip.b>flip.a?'left':'right')}>{sheet(flip.a)}</div><Fold turn={flip} sheet={sheet} done={commit=>{if(commit)setSpread(flip.b);setFlip(null)}}/></>}
    </div>
+   {charm&&art[charm]&&<span key={'c'+spread+charm} className="ab-charm" aria-hidden="true"><i/><img src={art[charm]} alt=""/></span>}
    {shut&&<button className="ab-cover" aria-label={'Open '+data.title} disabled={shut!=='closed'} onClick={open}>
     <span className="ab-board-edge"/><span className="ab-cover-out"><Board book={meta} cover={data.cover}/></span><span className="ab-cover-in">{shut!=='closed'&&page(left,false)}</span>
    </button>}
@@ -291,6 +300,9 @@ export function ArtBook({id}){
      <form onSubmit={startSection}><label htmlFor="ab-section">Start a section on this spread</label><div className="ab-row"><input id="ab-section" value={name} maxLength={24} placeholder={current?.spread===spread?current.name:'For example, Alphabets'} onChange={e=>setName(e.target.value)}/><button className="ab-soft">Add ribbon</button></div></form>
      <div><span>Cover</span><div className="ab-covers" role="group" aria-label="Cover">
       {['',...Object.keys(art).filter(k=>k.startsWith('cover-'))].map(k=><button key={k||'own'} aria-pressed={(data.cover||'')===k} aria-label={k?k.slice(6)+' cover':'Original cover'} onClick={()=>{change({...data,cover:k||undefined});shelfCover(id,k||undefined)}} style={k?{backgroundImage:`url(${art[k]})`}:{background:bindings[id]?.[0]||meta.color}}/>)}
+     </div></div>
+     <div><span>Bookmark charm</span><div className="ab-covers ab-charms" role="group" aria-label="Bookmark charm">
+      {['',...Object.keys(art).filter(k=>k.startsWith('charm-'))].map(k=><button key={k||'none'} aria-pressed={charm===k} aria-label={k?k.slice(6)+' charm':'No charm'} onClick={()=>change({...data,charm:k})}>{k?<img src={art[k]} alt=""/>:'None'}</button>)}
      </div></div>
      <div className="ab-row"><button className="ab-soft" onClick={backup}>Download backup</button><button className="ab-soft" onClick={()=>restore.current.click()}>Restore a backup</button></div>
      <p className="ab-hint">Every change saves on this Mac. Backups to your private GitHub library run on their own when the journal is opened with npm start.</p>

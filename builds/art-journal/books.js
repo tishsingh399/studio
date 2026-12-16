@@ -49,11 +49,14 @@ function dropSampleArt(book){
  const scans=Object.fromEntries(Object.entries(book.scans).filter(([k])=>!gone.has(k)))
  return {...book,scans,pages:book.pages.map(p=>({...p,slots:p.slots.map(s=>s&&gone.has(s.scan)?null:s)}))}
 }
+const newCovers={watercolour:'cover-emerald-marigold',sketching:'cover-marbled',lettering:'cover-swan-print'}
 export async function loadBook(meta){
  let book=(await read('book:'+meta.id))??emptyArtBook(meta)
  if(book.type!=='art')return book
  const cleaned=dropSampleArt(book)
  if(cleaned){book=cleaned;await write('book:'+meta.id,book)}
+ // New covers arrive once per book; "Original cover" in Book › Cover still brings the old one back.
+ if(!book.newCover&&newCovers[meta.id]&&!book.cover){book={...book,cover:newCovers[meta.id],newCover:1};await write('book:'+meta.id,book);await shelfCover(meta.id,book.cover)}
  if(book.samples||/[?&]samples=0/.test(location.search))return book  // samples=0: tests start from an empty book
  const next=withSamples(meta.id,book);await write('book:'+meta.id,next);return next
 }
@@ -76,4 +79,5 @@ export function validArtBook(b){
   &&p.slots.every(s=>s==null||(Object.hasOwn(b.scans,s.scan)&&typeof s.caption==='string'))
   &&(p.stickers==null||Array.isArray(p.stickers)&&p.stickers.every(t=>/^sticker-[a-z0-9-]+$/.test(t?.s)&&[t.x,t.y,t.w,t.r].every(Number.isFinite))))
   &&(b.cover==null||/^cover-[a-z-]+$/.test(b.cover))
+  &&(b.charm==null||b.charm===''||/^charm-[a-z-]+$/.test(b.charm))
 }

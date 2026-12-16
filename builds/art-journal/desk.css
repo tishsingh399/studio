@@ -94,3 +94,19 @@ main.ab-app,main.ab-app[data-volume=lettering],#root>main:not(.sh-app){backgroun
 
 /* A chosen cover wraps round onto the spine on the shelf. */
 .sh-row .sh-book[data-cover]{background-image:linear-gradient(90deg,#0003,#fff1 30%,#0002),var(--spine-art)!important;background-size:auto,auto 100%!important;background-position:0,30%!important;background-blend-mode:normal!important}
+
+/* Desk objects scattered around an open book; they lie under the book and never take clicks. */
+.ab-desk-things{position:absolute;inset:0;z-index:0;pointer-events:none}
+.ab-desk-things img{position:absolute;height:auto;translate:-50% -50%;scale:1.35;filter:drop-shadow(1px 3px 2px #2a180c55) drop-shadow(4px 10px 9px #2a180c33)}
+.ab-app .ab-book{z-index:1}
+
+/* Bookmark charm on a short cord from the bottom of the spine, like the Journal's. It swings when the page turns. */
+.ab-charm{position:absolute;left:9%;top:calc(100% - 6px);width:clamp(30px,4.2%,46px);z-index:6;pointer-events:none;transform-origin:50% 0;animation:ab-swing 1.6s ease-in-out}
+.ab-charm i{display:block;width:2px;height:clamp(18px,3vw,30px);margin:0 auto -3px;background:linear-gradient(90deg,#8a5a2a,#f3d27a,#8a5a2a);border-radius:2px}
+.ab-charm img{display:block;width:100%;filter:drop-shadow(1px 3px 2px #2a180c66)}
+.ab-opening .ab-charm,.ab-closing .ab-charm{opacity:0}
+@keyframes ab-swing{0%{rotate:-22deg}22%{rotate:16deg}43%{rotate:-9deg}61%{rotate:5deg}80%{rotate:-2deg}100%{rotate:0}}
+@media (prefers-reduced-motion:reduce){.ab-charm{animation:none}}
+.ab-charms button{display:grid;place-items:center;font:12px/1 system-ui;color:#5a4a3a;background:#fbf7ef}
+.ab-charms img{width:70%;height:auto}
+.ab-closed .ab-charm{left:50%}
