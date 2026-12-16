@@ -512,6 +512,7 @@ return <main className={flip?'moving':''} data-mode={mode} data-closed={shut?'ye
 createRoot(document.getElementById('root')).render(<Root/>)
 // The unit tests cut this file at the line above, so the shelf and art books live below it.
 // Imports are hoisted, so they still load before anything runs.
+import {Study} from './passport/Study.jsx'
 import {Shelf} from './shelf.jsx'
 import {ArtBook} from './artbook.jsx'
 // Art books turn their pages with the same fold.
@@ -522,6 +523,7 @@ for(const k in art)if(k.includes('-'))document.documentElement.style.setProperty
 function Root(){
  const [route,setRoute]=state(location.hash.slice(1))
  useEffect(()=>{const f=()=>setRoute(location.hash.slice(1));addEventListener('hashchange',f);return()=>removeEventListener('hashchange',f)},[])
+ if(route==='passport')return <Study/>
  if(!route)return <Shelf/>
  if(route==='journal')return <App/>
  return <ArtBook key={route} id={route}/>

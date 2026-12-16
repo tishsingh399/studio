@@ -1,3 +1,4 @@
+import {useCover} from './useCover.js'
 import React,{useState,useEffect,useRef} from 'react'
 import {shelf,loadBook,saveBook,emptyArtBook,importScans,blankPage,validArtBook} from './books.js'
 import {Board,bindings} from './Binding.jsx'
@@ -15,6 +16,7 @@ export function ArtBook({id}){
  const [meta,setMeta]=useState(null),[data,setData]=useState(null),[spread,setSpread]=useState(0),[mode,setMode]=useState('read'),[tab,setTab]=useState('My scans'),[pick,setPick]=useState(null),[msg,setMsg]=useState(''),[name,setName]=useState('')
  // The book starts closed. 'opening' while the cover swings; flip is a page turn in progress.
  const [shut,setShut]=useState('closed'),[flip,setFlip]=useState(null)
+ const bookRef=useCover(shut,setShut)
  const history=useRef([]),upload=useRef(),restore=useRef(),timer=useRef(),keys=useRef()
  function hint(s){setMsg(s);clearTimeout(timer.current);timer.current=setTimeout(()=>setMsg(''),3500)}
  useEffect(()=>{let live=true
@@ -110,12 +112,12 @@ export function ArtBook({id}){
   <div className="ab-stage"><div className="ab-frame">
    {sections.length>0&&<nav className="ab-ribbons" aria-label="Sections">{sections.map((s,i)=><button key={s.spread} className="ab-ribbon" style={{'--c':ribbonColours[i%8]}} aria-current={s===current} onClick={()=>go(s.spread)}>{s.name}</button>)}</nav>}
    <button className="ab-arrow ab-prev" aria-label="Previous pages" disabled={spread===0} onClick={()=>go(spread-1)}><Icon name="prev"/></button>
-   <div className="ab-book" style={{'--cover':bindings[id]?.[0]||meta.color||'#3f4a44'}}><div className="ab-spread">
+   <div ref={bookRef} className="ab-book" style={{'--cover':bindings[id]?.[0]||meta.color||'#3f4a44'}}><div className="ab-spread">
     {sheet(flip?flip.b:spread,!flip)}
     {flip&&<><div className={'still '+(flip.b>flip.a?'left':'right')}>{sheet(flip.a)}</div><Fold turn={flip} sheet={sheet} done={commit=>{if(commit)setSpread(flip.b);setFlip(null)}}/></>}
    </div>
-   {shut&&<button className="ab-cover" aria-label={'Open '+data.title} disabled={shut!=='closed'} onClick={open} onAnimationEnd={e=>{if(e.target===e.currentTarget)setShut(shut==='closing'?'closed':false)}}>
-    <span className="ab-cover-out"><Board book={meta}/></span><span className="ab-cover-in">{shut!=='closed'&&page(left,false)}</span>
+   {shut&&<button className="ab-cover" aria-label={'Open '+data.title} disabled={shut!=='closed'} onClick={open}>
+    <span className="ab-board-edge"/><span className="ab-cover-out"><Board book={meta}/></span><span className="ab-cover-in">{shut!=='closed'&&page(left,false)}</span>
    </button>}
   </div>
    <button className="ab-arrow ab-next" aria-label="Next pages" disabled={spread===spreads-1} onClick={()=>go(spread+1)}><Icon name="next"/></button>

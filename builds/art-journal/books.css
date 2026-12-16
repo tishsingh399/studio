@@ -101,10 +101,6 @@ main.ab-app,#root>main:not(.sh-app){background:var(--light-window) center/cover 
 .ab-label{padding:.7em 1.2em;background:#fffdf7 var(--paper-cream) 0 0/256px;color:var(--ink);font:400 clamp(18px,2.6vw,30px)/1 "Times New Roman",serif;font-style:normal;box-shadow:0 1px 2px #0003}
 .ab-closed .ab-book{background:none;box-shadow:none;translate:-25% 0}
 .ab-closed .ab-spread{visibility:hidden}
-.ab-opening .ab-book{animation:abSlide .9s cubic-bezier(.36,.02,.21,1) both}
-.ab-opening .ab-cover{animation:abHinge .9s cubic-bezier(.36,.02,.21,1) both}
-@keyframes abSlide{from{translate:-25% 0}to{translate:0 0}}
-@keyframes abHinge{to{transform:rotateY(-180deg)}}
 .ab-closed .ab-arrow,.ab-closed .ab-ribbons,.ab-closed .ab-dock,.ab-closed .ab-tray,.ab-opening .ab-dock,.ab-opening .ab-arrow{visibility:hidden}
 .ab-open-hint{text-align:center;margin:18px 0 0;color:var(--muted);font:italic 14px "Times New Roman",serif}
 /* Dock and tray */
