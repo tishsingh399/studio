@@ -199,3 +199,17 @@ main.ab-app.ab-decorate{
 @media(max-width:950px){.sh-row .sh-stack,.sh-row .sh-extra.sh-lean{display:none}}
 @media(max-width:810px){.sh-row .sh-faceout{display:none}}
 @media(max-width:500px){.sh-pass{width:19vw;font-size:3.8vw;margin:0 5px}.sh-pass span{font-size:9vw}.sh-pass small{font-size:1.6vw;margin-top:5px}.sh-row .sh-vase{margin-right:0;height:34%}.sh-row .sh-cat{height:23%}}
+.scan-dialog{padding:20px;width:min(410px,94vw);max-height:86dvh;overflow:auto;background:#fffaf1;border:1px solid #fdf4e7;border-radius:16px;box-shadow:0 22px 60px #21120255;font:14px/1.4 system-ui;color:#30261e;text-align:left}
+.scan-dialog::backdrop{background:#241b1259}
+.scan-dialog>div:first-child,.scan-dialog section>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.scan-dialog strong{font:26px Georgia}
+.scan-dialog>div:first-child button{font:25px Arial;width:36px;height:36px}
+.scan-dialog section{margin-top:14px;padding:26px 8px;border:1px dashed #9e8269;border-radius:10px;text-align:center;background:#f7eedf}
+.scan-dialog section>div{justify-content:center;flex-wrap:wrap;margin-top:15px}
+.scan-dialog section button,.scan-dialog label{position:relative;padding:10px 12px!important;border-radius:8px;background:#30261e;color:#fff;cursor:pointer}
+.scan-dialog label{background:#fffaf1;color:#30261e;border:1px solid #cfbeac}
+.scan-dialog input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.scan-dialog label:focus-within{outline:2px solid}
+.scan-dialog [role=status]:not(:empty){display:block;padding:12px 4px 0}
+.scan-existing{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.scan-existing img{width:100%;aspect-ratio:1;object-fit:contain}

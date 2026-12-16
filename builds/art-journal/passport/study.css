@@ -124,3 +124,7 @@
 .ps-wall>div{cursor:pointer}
 .ps-strip .ps-side{clip-path:inset(-23% -.65px -24%)}
 .ps-side .ps-paper{pointer-events:none}
+.ps-paper.verso{border-radius:6% 1% 1% 6% / 4% .8% .8% 4%;box-shadow:inset -1px 0 1px #2a1d1238,inset -2.2vw 0 2.7vw -2.2vw #29170459}
+.ps-paper.recto{border-radius:1% 6% 6% 1% / .8% 4% 4% .8%;box-shadow:inset 1px 0 1px #14070040,inset 1.8vw 0 2vw -1.7vw #38251559}
+.ps-leaf.left .verso{filter:drop-shadow(-2px 1px .45px #dbd7c8)}
+.ps-leaf.right .recto{filter:drop-shadow(2px 1px .55px #e7e3db) drop-shadow(1px 1px 1px #30211459)}

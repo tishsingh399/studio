@@ -317,7 +317,7 @@ const hingeTimer=useRef(),bookmark=useRef(0)
 
 const [draft,D]=state(null)
 const [data,set]=state(()=>upgrade(start)),[ready,loaded]=state(false),[page,P]=state(-1),[flip,F]=state(null),[mode,M]=state('turn'),[selected,S]=state(null),[tab,T]=state('stickers'),[gallery,G]=state(false),[large,L]=state(null),[view,V]=state({x:0,y:0,z:1}),[msg,H]=state(''),[note,N]=state(null)
-const book=useRef(),gesture=useRef(),upload=useRef(),history=useRef([]),timer=useRef(),restore=useRef()
+const book=useRef(),gesture=useRef(),history=useRef([]),timer=useRef(),restore=useRef()
 const {pages,scans}=data,items=pages[page]||[],sel=items.find(o=>o.id===selected)
 const url=k=>art[k]||scans[k]?.url
 const label=k=>scans[k]?.name||names[samples.indexOf(k)]||({index:'Chapter bookmark',berry:'Strawberry',bunny:'Blue tag',receipt:'Receipt',heart:'Heart'}[k])||(k.startsWith('st')?['Orange','Strawberry','Cherries','Star','Heart','Flower','Swan sticker','Bow','Smile','Butterfly'][+k.slice(2)]:k)
@@ -360,8 +360,8 @@ function add(k,x=72,y=50,note=''){
 }
 function newPage(){if(gesture.current||flip)return;change({...data,pages:[...pages,[]]});P(pages.length);S(null);reset();M('stick')}
 function order(d){let a=items.filter(o=>o!==sel);a.splice(clamp(items.indexOf(sel)+d,0,a.length),0,sel);update(a)}
-async function importFiles(e){
- const files=[...e.target.files];e.target.value=''
+const [importing,showImport]=state(false)
+async function importFiles(files){
  let fresh={}
  for(const file of files)try{
  const src=await createImageBitmap(file),c=document.createElement('canvas'),s=Math.min(1,2400/Math.max(src.width,src.height))
@@ -481,7 +481,7 @@ return <main className={flip?'moving':''} data-mode={mode} data-closed={shut?'ye
 <header>{fromShelf()&&<a className="toShelf" href="#">‹ Shelf</a>}{!closed&&<button className="closeBook" onClick={closeBook} title="Close book (Esc)"><Glyph name="Close"/>Close book</button>}<h1>tina’s journal book</h1><button className="gallery" onClick={()=>G(true)}>gallery ↗</button>
 <small>{shut?'tap the cover to open':mode==='turn'?'drag a page or tap either side':mode==='stick'?(sel?'drag a handle to resize · use the circle to rotate':'drop a scrap on the page · tap a piece to edit'):'drag the book to look around'}</small>
 {mode==='stick'&&!closed&&<nav className="actions" aria-label="Journal actions">
-{[['Index',()=>go(6),'Go to index'],['Spread',newPage,'Add a spread'],['Note',()=>N({note:''}),'Write a note'],['Scan',()=>upload.current.click(),'Import a scan'],['Undo',undo,'Undo last edit']].map(([name,run,title])=><button key={name} title={title} onClick={run}><Glyph name={name}/><span>{name}</span></button>)}
+{[['Index',()=>go(6),'Go to index'],['Spread',newPage,'Add a spread'],['Note',()=>N({note:''}),'Write a note'],['Scan',()=>showImport(true),'Import a scan'],['Undo',undo,'Undo last edit']].map(([name,run,title])=><button key={name} title={title} onClick={run}><Glyph name={name}/><span>{name}</span></button>)}
 </nav>}
 </header>
 {<nav className="paging" style={{visibility:closed?'hidden':'visible'}}><button disabled={!page||!!flip} onClick={()=>go(page-1)}>← Previous</button><span aria-live="polite">{sections[page]||'Journal'} · {page+1} / {pages.length}</span>{page===pages.length-1?<button onClick={newPage}>+ New spread</button>:<button disabled={!!flip} onClick={()=>go(page+1)}>Next →</button>}<button className="blankJump" disabled={!!flip} onClick={()=>{let n=pages.findIndex((p,i)=>i>0&&!p.length);if(n<0)newPage();else go(n)}}>blank page</button></nav>}
@@ -500,10 +500,10 @@ return <main className={flip?'moving':''} data-mode={mode} data-closed={shut?'ye
 </div>
 </div>
 {<footer style={{visibility:closed?'hidden':'visible'}}>{mode==='stick'&&<><nav className="tabs">{Object.keys(categories).map(t=><button key={t} className={tab===t?'active':''} onClick={()=>{T(t);M('stick');reset();S(null)}}>{t}</button>)}</nav>
-<div className="rail">{tab==='my scans'&&<button onClick={()=>upload.current.click()}>+ import</button>}{categories[tab].map(k=><button key={k} aria-label={'Place '+label(k)} onPointerDown={e=>down(e,null,k)} onClick={e=>{if(!e.detail)add(k)}}><img draggable="false" src={url(k)}/></button>)}</div>
+<div className="rail">{tab==='my scans'&&<button onClick={()=>showImport(true)}>+ import</button>}{categories[tab].map(k=><button key={k} aria-label={'Place '+label(k)} onPointerDown={e=>down(e,null,k)} onClick={e=>{if(!e.detail)add(k)}}><img draggable="false" src={url(k)}/></button>)}</div>
 </>}<nav className="tools">{['turn','stick','orbit'].map(m=><button className={mode===m?'active':''} key={m} onClick={()=>{if(!gesture.current&&!flip){M(m);S(null);reset()}}}>{m}</button>)}<button title="Compare StPageFlip online with sample pages" onClick={()=>showPaper(true)}>paper test</button><button aria-label="Zoom out" onClick={()=>V({...view,z:Math.max(.55,view.z-.15)})}>−</button><button aria-label="Zoom in" onClick={()=>V({...view,z:Math.min(1.8,view.z+.15)})}>+</button><button onClick={reset}>front</button></nav></footer>}
-<input hidden ref={upload} type="file" multiple accept="image/*" onChange={importFiles}/><input hidden ref={restore} type="file" accept=".json" onChange={loadFile}/>
-{gallery&&<section className="galleryPage"><h1>art gallery</h1><button className="gallery" onClick={()=>G(false)}>back to book</button><nav><button onClick={()=>upload.current.click()}>+ import scans</button><button onClick={backup}>save backup</button><button onClick={()=>restore.current.click()}>restore backup</button></nav>
+{importing&&<ScanDialog accept={importFiles} close={()=>showImport(false)}/>}<input hidden ref={restore} type="file" accept=".json" onChange={loadFile}/>
+{gallery&&<section className="galleryPage"><h1>art gallery</h1><button className="gallery" onClick={()=>G(false)}>back to book</button><nav><button onClick={()=>showImport(true)}>+ import scans</button><button onClick={backup}>save backup</button><button onClick={()=>restore.current.click()}>restore backup</button></nav>
 {[Object.keys(scans),samples].map((list,i)=><React.Fragment key={i}><h2>{i?'sample artwork':'my scans'}</h2>{!list.length&&<p>Import your first scan to keep it here and use it in your journal.</p>}<div className="grid">{list.map(k=><button key={k} onClick={()=>L({key:k})}><img src={url(k)}/>{label(k)}</button>)}</div></React.Fragment>)}</section>}
 {large&&<div className="overlay" onClick={()=>L(null)}>{large.note?<article>{large.note}</article>:<img src={url(large.key)}/>}<nav><button onClick={()=>L(null)}>back</button>{gallery&&<button onClick={()=>add(large.key)}>+ place in journal</button>}</nav></div>}
 {note&&<form className="overlay" onSubmit={e=>{e.preventDefault();if(note.note.trim()){note.id?patch(note.id,{note:note.note}):add('note',72,50,note.note);N(null)}}}><textarea autoFocus maxLength={180} placeholder="Write a little note…" value={note.note} onChange={e=>N({...note,note:e.target.value})}/><nav><button type="button" onClick={()=>N(null)}>cancel</button><button>save note</button></nav></form>}
@@ -512,6 +512,7 @@ return <main className={flip?'moving':''} data-mode={mode} data-closed={shut?'ye
 createRoot(document.getElementById('root')).render(<Root/>)
 // The unit tests cut this file at the line above, so the shelf and art books live below it.
 // Imports are hoisted, so they still load before anything runs.
+import {ScanDialog} from './ScanDialog.jsx'
 import {Study} from './passport/Study.jsx'
 import {Shelf} from './shelf.jsx'
 import {ArtBook} from './artbook.jsx'

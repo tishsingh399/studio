@@ -1,3 +1,4 @@
+import {ScanDialog} from './ScanDialog.jsx'
 import {useCover} from './useCover.js'
 import React,{useState,useEffect,useRef} from 'react'
 import {shelf,loadBook,saveBook,emptyArtBook,importScans,blankPage,validArtBook} from './books.js'
@@ -16,6 +17,7 @@ export function ArtBook({id}){
  const [meta,setMeta]=useState(null),[data,setData]=useState(null),[spread,setSpread]=useState(0),[mode,setMode]=useState('read'),[tab,setTab]=useState('My scans'),[pick,setPick]=useState(null),[msg,setMsg]=useState(''),[name,setName]=useState('')
  // The book starts closed. 'opening' while the cover swings; flip is a page turn in progress.
  const [shut,setShut]=useState('closed'),[flip,setFlip]=useState(null)
+ const [importing,showImport]=useState(false)
  const paste=useRef(null)
  useEffect(()=>{
   const receive=e=>paste.current?.(e)
@@ -99,10 +101,8 @@ export function ArtBook({id}){
   setPick(null);setTab('My scans');status('')
   if(keys.length>spaces.length&&!failed.length)hint('Extra images are in My scans. Add a spread to place them.')
  }
- function picker(target,label){
-  return <input className="ab-file" type="file" multiple accept="image/*" aria-label={label}
-   onClick={()=>{setPick(target);setTab('My scans')}}
-   onChange={e=>{const files=Array.from(e.target.files);e.target.value='';addScans(files,target)}}/>
+ function showPicker(target){
+  setPick(target);setTab('My scans');showImport(true)
  }
  function drop(e,target){
   e.preventDefault();e.stopPropagation()
@@ -144,9 +144,9 @@ export function ArtBook({id}){
     return <div key={k} className="ab-slot">
      {scan?<button className={'ab-mat'+(on?' ab-on':'')} aria-pressed={on} aria-label={'Select '+s.caption} onClick={()=>setPick(on?null:{page:i,slot:k})}>
        <img src={scan.url} alt=""/><span className="ab-cap">{s.caption}</span>
-     </button>:<label className={'ab-empty'+(on?' ab-on':'')} onDragOver={e=>e.preventDefault()} onDrop={e=>drop(e,{page:i,slot:k})}>
-       <span aria-hidden="true">＋</span>{picker({page:i,slot:k},'Add scan to spot '+(k+1)+' on page '+(i+1))}
-     </label>}
+     </button>:<button onClick={()=>showPicker({page:i,slot:k})} aria-label={'Add scan to spot '+(k+1)+' on page '+(i+1)} className={'ab-empty'+(on?' ab-on':'')} onDragOver={e=>e.preventDefault()} onDrop={e=>drop(e,{page:i,slot:k})}>
+       <span aria-hidden="true">＋</span>
+     </button>}
      {on&&scan&&<div className="ab-tools" role="toolbar" aria-label="Selected scan">
       <input aria-label="Caption" value={s.caption} maxLength={80} onChange={e=>setSlot(i,k,{...s,caption:e.target.value})}/>
       <button aria-label="Remove from page" title="Remove from page" onClick={()=>{setSlot(i,k,null);setPick(null)}}><Icon name="remove"/></button>
@@ -190,7 +190,7 @@ export function ArtBook({id}){
    <div className="ab-tabs" role="tablist">{['My scans','Layout','Book'].map(t=><button key={t} role="tab" aria-selected={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</div>
    <div className="ab-panel" role="tabpanel" aria-label={tab}>
     {tab==='My scans'&&<><div className="ab-grid">
-      <label className="ab-swatch ab-add">+ Add scans{picker(pick,'Add scans')}</label>
+      <button className="ab-swatch ab-add" onClick={()=>showPicker(pick)}>+ Add scans</button>
       {scanKeys.map(k=><button key={k} className="ab-swatch" aria-label={'Place '+scans[k].name} onClick={()=>place(k)}><img src={scans[k].url} alt=""/></button>)}
      </div>
      <p className="ab-hint">{scanKeys.length?'Tap a thumbnail to place it. Select a picture first to replace it.':'Tap +, drop an image on the page, or paste a copied image.'}</p></>}
@@ -219,6 +219,7 @@ export function ArtBook({id}){
    <button className="ab-ico" aria-label="Undo" title="Undo" disabled={!history.current.length} onClick={undo}><Icon name="undo"/></button>
   </div>
   <input hidden ref={restore} type="file" accept=".json" onChange={loadBackup}/>
+  {importing&&<ScanDialog scans={scans} place={place} accept={files=>addScans(files,pick)} close={()=>showImport(false)}/>}
   {msg&&<output className="ab-msg">{msg}</output>}
  </main>
 }

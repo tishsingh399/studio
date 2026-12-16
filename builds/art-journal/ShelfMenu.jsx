@@ -1,3 +1,4 @@
+import {Weave} from './Weave.jsx'
 import React,{useEffect,useRef} from 'react'
 const key='tina.shelf.v1'
 export function readPrefs(){
@@ -8,7 +9,7 @@ export function ShelfMenu({anchor,books,prefs,update,close}){
  useEffect(()=>{
   const panel=el.current,prior=document.activeElement
   panel.showModal()
-  const rect=panel.getBoundingClientRect()
+  const rect={height:panel.offsetHeight,width:panel.offsetWidth}
   panel.style.left=Math.max(10,Math.min(innerWidth-rect.width-12,anchor.x))+'px'
   panel.style.top=Math.max(10,Math.min(innerHeight-rect.height-12,anchor.y))+'px'
   return ()=>{panel.close();prior?.focus()}
@@ -24,7 +25,7 @@ export function ShelfMenu({anchor,books,prefs,update,close}){
  }
  return <dialog className="shelf-menu" ref={el} aria-label="Customise shelf" onCancel={close}
   onClick={e=>{if(e.target===el.current)close()}}>
-  <div><div className="sm-title">Customise shelf<button aria-label="Done" onClick={close}>×</button></div>
+  <Weave/><div className="woven-body"><div className="sm-title">Customise shelf<button aria-label="Done" onClick={close}>×</button></div>
    <fieldset><legend>Wood finish</legend>
     {['Oak','Walnut','Ash'].map(f=><button key={f} aria-pressed={(prefs.wood||'Oak')===f} onClick={()=>save({...prefs,wood:f})}>{f}</button>)}
    </fieldset>
@@ -39,6 +40,6 @@ export function ShelfMenu({anchor,books,prefs,update,close}){
    </fieldset>
    <button className="sm-reset" onClick={()=>save({})}>Reset shelf</button>
    <output role="status"/>
-  </div>
+  </div><Weave fringe/>
  </dialog>
 }
