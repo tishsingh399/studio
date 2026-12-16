@@ -45,18 +45,108 @@ function Inserts(){
 let db
 function store(mode){return db.transaction('data',mode).objectStore('data')}
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
+// Spring settle: the release keeps the flick's speed, then the sheet lands
+// and lifts once before lying flat. It never passes the target, so paper
+// never dips through the page underneath. Returns a cancel function.
+function settle(turn,width,draw,done,commit){
+ const target=commit?1:0,dir=commit?1:-1
+ let p=turn.p,v=(turn.speed||0)/(.82*width),last,frame
+ const from=p
+ function tick(now){
+  const dt=Math.min(32,now-(last??now-16));last=now
+  v+=((target-p)*1.4e-4-v*.014)*dt;p+=v*dt
+  turn.rest=from===target?0:Math.abs(target-p)/Math.abs(target-from)
+  if((p-target)*dir>=0){p=target;turn.rest=0;if(Math.abs(v)>8e-4)v=-v*.22;else{draw(target);done(commit);return}}
+  draw(p);frame=requestAnimationFrame(tick)
+ }
+ frame=requestAnimationFrame(tick)
+ return ()=>cancelAnimationFrame(frame)
+}
+
+// Diagonal fold, drawn flat like paper seen from above. The grabbed corner
+// follows the pointer; the fold line is the perpendicular bisector between
+// the corner's rest position and where it is now. Everything on the corner
+// side of that line is mirrored across it and shows the back of the sheet.
+// Work in "page space": spine at x=0, the turning sheet spans x 0..W.
+function halfPlane(poly,mid,n,keep){
+ const side=q=>((q[0]-mid[0])*n[0]+(q[1]-mid[1])*n[1])*keep,out=[]
+ poly.forEach((q,i)=>{const r=poly[(i+1)%poly.length],a=side(q),b=side(r)
+  if(a>=0)out.push(q)
+  if(a*b<0){const t=a/(a-b);out.push([q[0]+(r[0]-q[0])*t,q[1]+(r[1]-q[1])*t])}})
+ return out
+}
+function foldGeometry(p,W,H,turn){
+ const y0=turn.y0??1,C=[W,y0*H]
+ const lift=-(y0?1:-1)*Math.sin(p*Math.PI)*.12
+ // While dragging, the corner keeps the pointer's height; once released it
+ // eases back onto the scripted arc as the spring runs out.
+ const dy=turn.drag?turn.dy??lift:lift+((turn.dy??lift)-lift)*(turn.rest??0)
+ let P=[W-2*W*p,(y0+dy)*H]
+ // Paper cannot stretch: the corner stays within reach of both spine ends.
+ for(const [A,r] of [[[0,y0*H],W],[[0,(1-y0)*H],Math.hypot(W,H)]]){
+  const d=Math.hypot(P[0]-A[0],P[1]-A[1]);if(d>r)P=[A[0]+(P[0]-A[0])*r/d,A[1]+(P[1]-A[1])*r/d]
+ }
+ const len=Math.hypot(P[0]-C[0],P[1]-C[1])
+ if(len<.5)return null
+ const n=[(P[0]-C[0])/len,(P[1]-C[1])/len],mid=[(P[0]+C[0])/2,(P[1]+C[1])/2]
+ const rect=[[0,0],[W,0],[W,H],[0,H]]
+ // Reflection across the fold line: q = R(v-mid)+mid, R = I - 2nn^T.
+ const R=[[1-2*n[0]*n[0],-2*n[0]*n[1]],[-2*n[0]*n[1],1-2*n[1]*n[1]]]
+ return {front:halfPlane(rect,mid,n,1),flap:halfPlane(rect,mid,n,-1),R,mid,n}
+}
+function Fold({turn,sheet,done}){
+ const root=useRef(),front=useRef(),flap=useRef()
+ const s=turn.b>turn.a?1:-1
+ React.useLayoutEffect(()=>{
+  const el=root.current
+  let frame
+  function draw(p){
+   const W=el.clientWidth/2,H=el.clientHeight,g=foldGeometry(p,W,H,turn)
+   el.style.setProperty('--depth',Math.sin(p*Math.PI)*.5)
+   el.style.setProperty('--cast',s*Math.cos(p*Math.PI)*36+'%')
+   if(!g){front.current.style.clipPath='none';flap.current.style.visibility='hidden';return}
+   // Local x inside each half-page element, from page-space x.
+   const toFront=x=>s>0?x:W-x,toFlap=x=>s>0?W-x:x
+   const poly=(pts,f)=>pts.length>2?'polygon('+pts.map(q=>f(q[0])+'px '+q[1]+'px').join(',')+')':'polygon(0 0)'
+   front.current.style.clipPath=poly(g.front,toFront)
+   flap.current.style.visibility=g.flap.length>2?'visible':'hidden'
+   flap.current.style.clipPath=poly(g.flap,toFlap)
+   // Flap element sits at the book's top-left. local -> page -> mirrored -> screen.
+   const al=s>0?-1:1,be=s>0?W:0,{R,mid}=g
+   const L=[[s*R[0][0]*al,s*R[0][1]],[R[1][0]*al,R[1][1]]]
+   const t=[be-mid[0],-mid[1]]
+   const off=[s*(R[0][0]*t[0]+R[0][1]*t[1]+mid[0])+W,R[1][0]*t[0]+R[1][1]*t[1]+mid[1]]
+   // Shade the flap from the fold outward, in the flap's own coordinates.
+   const u=[s*g.n[0],-g.n[1]],deg=Math.atan2(u[0],-u[1]),span=Math.abs(W*Math.sin(deg))+Math.abs(H*Math.cos(deg))
+   const at=(toFlap(mid[0])-W/2)*u[0]+(mid[1]-H/2)*u[1]+span/2
+   flap.current.style.setProperty('--fa',deg+'rad');flap.current.style.setProperty('--fs',at+'px')
+   flap.current.style.transform='matrix('+[L[0][0],L[1][0],L[0][1],L[1][1],off[0],off[1]].join(',')+')'
+  }
+  turn.draw=draw;draw(turn.p)
+  turn.finish=commit=>{frame=settle(turn,el.clientWidth,draw,done,commit)}
+  if(!turn.drag)turn.finish(turn.commit!==false)
+  return ()=>frame?.()
+ },[turn])
+ return <div className="curl fold" aria-hidden="true" ref={root}>
+  <div ref={front} className={'still '+(s>0?'right':'')}>{sheet(turn.a)}</div>
+  <div className="flapShadow"><div ref={flap} className={'still flap '+(s>0?'':'right')}>{sheet(turn.b)}</div></div>
+ </div>
+}
+// Strip renderer kept as a fallback: add ?strips to the URL.
+const Turner=typeof location!=='undefined'&&location.search.includes('strips')?Curl:Fold
+
 // Render each side in narrow strips. Each strip projects the same part of
 // the spread while its two ends follow a curved sheet around the spine.
 function Curl({turn,sheet,done}){
  const root=useRef()
  React.useLayoutEffect(()=>{
   const el=root.current,parts=[...el.children],sign=turn.b>turn.a?1:-1
-  let frame,from=0,startTime
+  let frame
   function draw(p){
    const w=el.clientWidth/2,h=el.clientHeight
    let x=0,z=0,prevScale=1
    const bend=Math.sin(p*Math.PI)
-   el.style.setProperty('--depth',bend*.25)
+   el.style.setProperty('--depth',bend*.5)
    el.style.setProperty('--cast',sign*Math.cos(p*Math.PI)*36+'%')
    for(let i=0;i<parts.length;i++){
     const t=(i+.5)/parts.length
@@ -80,19 +170,9 @@ function Curl({turn,sheet,done}){
    }
   }
   turn.draw=draw;draw(turn.p)
-  turn.finish=(commit)=>{
-   from=turn.p
-   const duration=clamp(215+Math.abs((commit?1:0)-from)*485-Math.abs(turn.speed||0)*75,190,700)
-   function tick(now){
-    startTime??=now
-    const t=Math.min(1,(now-startTime)/duration)
-    draw(from+((commit?1:0)-from)*(from===0?t*t*t*(10+t*(6*t-15)):1-(1-t)**3))
-    if(t<1)frame=requestAnimationFrame(tick);else done(commit)
-   }
-   frame=requestAnimationFrame(tick)
-  }
+  turn.finish=commit=>{frame=settle(turn,el.clientWidth,draw,done,commit)}
   if(!turn.drag)turn.finish(turn.commit!==false)
-  return ()=>cancelAnimationFrame(frame)
+  return ()=>frame?.()
  },[turn])
  const count=32
  return <div className="curl" aria-hidden="true" ref={root}>{Array.from({length:count},(_,i)=><div className="strip" key={i} style={{width:50/count+'%'}}>{[turn.a,turn.b].map((n,k)=>{
@@ -221,6 +301,8 @@ function Clasp({shut,busy,toggle}){
  </button>
 }
 
+// Opened from the shelf: show a way back to it.
+const fromShelf=()=>typeof location!=='undefined'&&location.hash==='#journal'
 function App(){
 const [paper,showPaper]=state(false)
 const hingeTimer=useRef(),bookmark=useRef(0)
@@ -317,9 +399,10 @@ function move(e){
     if(Math.abs(dx)<Math.abs(dy)*.8)return
     const b=page+(dx<0?1:-1)
     if(b<0||b>=pages.length)return
-    g.turn={a:page,b,p:0,drag:true};F(g.turn)
+    g.turn={a:page,b,p:0,drag:true,y0:g.Y-g.rect.top>g.rect.height/2?1:0};F(g.turn)
   }
   const turn=g.turn
+  turn.dy=dy/g.rect.height
   const time=performance.now()
   turn.speed=turn.last?(dx-turn.last.dx)*(turn.a-turn.b)/Math.max(8,time-turn.last.time):0
   turn.last={dx,time}
@@ -387,7 +470,7 @@ const hingePage=closing?flip.a:Math.max(0,page)
 const panel=sel&&mode==='stick'&&!flip
 function duplicate(){let o={...sel,id:uid(),x:clamp(sel.x+4,4,96),y:clamp(sel.y+4,4,96)};update([...items,o]);S(o.id)}
 return <main className={flip?'moving':''} data-mode={mode} data-closed={shut?'yes':'no'} onPointerMove={move} onPointerUp={up} onPointerCancel={e=>{let g=gesture.current;if(!g||e.pointerId!==g.pointer)return;gesture.current=null;if(g.handle){D(null);return}if(g?.turn){F(null)}else if(g?.key){g.el.firstElementChild.style.transform='';g.el.style.zIndex=''}else if(g?.obj){g.el.style.left=g.obj.x+'%';g.el.style.top=g.obj.y+'%'}}}>
-<header>{!closed&&<button className="closeBook" onClick={closeBook} title="Close book (Esc)"><Glyph name="Close"/>Close book</button>}<h1>tina’s journal book</h1><button className="gallery" onClick={()=>G(true)}>gallery ↗</button>
+<header>{fromShelf()&&<a className="toShelf" href="#">‹ Shelf</a>}{!closed&&<button className="closeBook" onClick={closeBook} title="Close book (Esc)"><Glyph name="Close"/>Close book</button>}<h1>tina’s journal book</h1><button className="gallery" onClick={()=>G(true)}>gallery ↗</button>
 <small>{shut?'tap the cover to open':mode==='turn'?'drag a page or tap either side':mode==='stick'?(sel?'drag a handle to resize · use the circle to rotate':'drop a scrap on the page · tap a piece to edit'):'drag the book to look around'}</small>
 {mode==='stick'&&!closed&&<nav className="actions" aria-label="Journal actions">
 {[['Index',()=>go(6),'Go to index'],['Spread',newPage,'Add a spread'],['Note',()=>N({note:''}),'Write a note'],['Scan',()=>upload.current.click(),'Import a scan'],['Undo',undo,'Undo last edit']].map(([name,run,title])=><button key={name} title={title} onClick={run}><Glyph name={name}/><span>{name}</span></button>)}
@@ -402,7 +485,7 @@ return <main className={flip?'moving':''} data-mode={mode} data-closed={shut?'ye
 <div className="paperBlock" aria-hidden="true">{[0,1,2,3,4].map(i=><i key={i} style={{"--i":i}}/>)}</div>
 {hinge||shut?<>{hinge&&<div className="still right bed">{sheet(hingePage)}</div>}<button className="board" disabled={!ready||!shut} aria-label="Open journal" onClick={()=>go(Math.min(bookmark.current,pages.length-1))}><div className="outside">{cover}<span className="catchStud" aria-hidden="true"/></div>{hinge&&<div className="inside still left">{sheet(hingePage)}</div>}</button></>:<>
 {sheet(flip?flip.b:page,!flip)}
-{flip&&<><div className={'still '+(forward?'left':'right')}>{sheet(flip.a)}</div><Curl turn={flip} sheet={sheet} done={commit=>{if(commit)P(flip.b);F(null)}}/></>}
+{flip&&<><div className={'still '+(forward?'left':'right')}>{sheet(flip.a)}</div><Turner turn={flip} sheet={sheet} done={commit=>{if(commit)P(flip.b);F(null)}}/></>}
 </>}
 <Clasp shut={shut} busy={!!flip||!ready} toggle={()=>shut?go(Math.min(bookmark.current,pages.length-1)):closeBook()}/>
 <Trinkets pulse={hinge?'hinge':'rest'}/>
@@ -418,4 +501,15 @@ return <main className={flip?'moving':''} data-mode={mode} data-closed={shut?'ye
 {note&&<form className="overlay" onSubmit={e=>{e.preventDefault();if(note.note.trim()){note.id?patch(note.id,{note:note.note}):add('note',72,50,note.note);N(null)}}}><textarea autoFocus maxLength={180} placeholder="Write a little note…" value={note.note} onChange={e=>N({...note,note:e.target.value})}/><nav><button type="button" onClick={()=>N(null)}>cancel</button><button>save note</button></nav></form>}
 {paper&&<PaperDemo exit={()=>showPaper(false)}/>}{msg&&<output>{msg}</output>}
 </main>}
-createRoot(document.getElementById('root')).render(<App/>)
+createRoot(document.getElementById('root')).render(<Root/>)
+// The unit tests cut this file at the line above, so the shelf and art books live below it.
+// Imports are hoisted, so they still load before anything runs.
+import {Shelf} from './shelf.jsx'
+import {ArtBook} from './artbook.jsx'
+function Root(){
+ const [route,setRoute]=state(location.hash.slice(1))
+ useEffect(()=>{const f=()=>setRoute(location.hash.slice(1));addEventListener('hashchange',f);return()=>removeEventListener('hashchange',f)},[])
+ if(!route)return <Shelf/>
+ if(route==='journal')return <App/>
+ return <ArtBook key={route} id={route}/>
+}
