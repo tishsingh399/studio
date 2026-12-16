@@ -1,5 +1,5 @@
 /* One real desk. Maple is ambientCG Wood095 (CC0); the mat and leaf shade are drawn in code. */
-main.ab-app,main.ab-app[data-volume=lettering],#root>main:not(.sh-app){background:var(--light-window) center/cover no-repeat,var(--desk-maple) 50% 0/1300px,#d6b386!important;background-blend-mode:soft-light,normal!important}
+main.ab-app,main.ab-app[data-volume=lettering],#root>main:not(.sh-app){background:var(--desk-maple) 50% 0/1300px,#d6b386!important}
 [data-volume=lettering] :is(.ab-head,.ab-back,.ab-open-hint){color:#2f2419}
 [data-volume=lettering] .ab-head :focus-visible{outline-color:#2f2419}
 
@@ -9,15 +9,22 @@ main.ab-app,main.ab-app[data-volume=lettering],#root>main:not(.sh-app){backgroun
  box-shadow:0 1px 0 #0f3a2a,0 2px 2px #2a1a0a40,0 10px 24px -6px #3d26104d;filter:saturate(.92)}
 .ab-decorate .ab-frame:before{width:108%}
 
-/* Dappled shade from a window plant, falling over the book and the mat. */
-.ab-stage{position:relative;overflow:clip}
-.ab-stage:after,.ts-leaves{content:'';position:absolute;inset:-12%;pointer-events:none;z-index:30;background:var(--leaf-shadow) 60% 20%/cover;mix-blend-mode:multiply;opacity:.26;filter:sepia(1) saturate(1.6) hue-rotate(-12deg) brightness(.85)}
-@media(prefers-reduced-motion:no-preference){.ab-stage:after,.ts-leaves{animation:sway 11s ease-in-out infinite alternate}}
-@keyframes sway{to{transform:translate(1.4%,-.8%) rotate(.6deg)}}
+/* Open books lie flat like a real notebook: a thin cover rim, flat leaves, a soft fold,
+   and a few page edges showing at each fore edge. No window light or plant shade. */
+.ab-app .ab-frame:after{display:none}
+.ab-app .ab-book{--rim:clamp(9px,.85vw,13px);padding:var(--rim) calc(var(--rim) + 5px);border-radius:14px}
+.ab-app:not(.ab-closed,.ab-opening,.ab-closing) .ab-book{box-shadow:inset 0 0 0 1px #0002,0 1px 1px #2a1a0e40,0 10px 18px -8px #2a1a0e59}
+.ab-app .ab-page,.ab-app .ab-r{transform:none}
+/* Five leaves under each page show at the fore edge and the foot, as on a real notebook. */
+.ab-app .ab-l{border-radius:11px 2px 2px 11px;--light:linear-gradient(90deg,#fff3,transparent 3%,transparent 82%,#5a3d2a0f 94%,#3a240e33);
+ box-shadow:-1px 1px 0 #efe9dc,-2px 1px 0 #cfc4b0,-3px 2px 0 #efe9dc,-4px 2px 0 #cbbfaa,-5px 3px 0 #ece5d6,-6px 3px 1px #a99c85}
+.ab-app .ab-r{border-radius:2px 11px 11px 2px;--light:linear-gradient(270deg,#fff3,transparent 3%,transparent 82%,#5a3d2a0f 94%,#3a240e33);
+ box-shadow:1px 1px 0 #efe9dc,2px 1px 0 #cfc4b0,3px 2px 0 #efe9dc,4px 2px 0 #cbbfaa,5px 3px 0 #ece5d6,6px 3px 1px #a99c85}
+.ab-app .ab-book .ab-sheet{overflow:visible}
+.ab-app.ab-paper-black .ab-l,.ab-app.ab-paper-black .ab-r{--light:none}
 
 /* Passport: a real object lying on the mat. */
-.ts-pass{background:linear-gradient(#0c2a1c38,#0c2a1c38),var(--light-window) center/cover no-repeat,var(--cutting-mat) center/cover,#1d6a4b!important;background-blend-mode:normal,soft-light,normal!important;perspective:1900px;overflow-x:clip}
-.ts-pass .ts-leaves{position:fixed;inset:-8%;opacity:.3;filter:none;z-index:0}
+.ts-pass{background:linear-gradient(#0c2a1c24,#0c2a1c24),var(--cutting-mat) center/cover,#1d6a4b!important;perspective:1900px;overflow-x:clip}
 .ts-pass .ts-strip{z-index:2}
 .ts-pass .ts-spread{--sx:0px;position:relative;z-index:1;transform:rotateX(7deg);perspective:1600px;box-shadow:none;border-radius:6px 10px 10px 6px}
 /* Cloth board under the pages, with its shadow on the mat. */
@@ -31,9 +38,9 @@ main.ab-app,main.ab-app[data-volume=lettering],#root>main:not(.sh-app){backgroun
 .ts-right:before{right:-6px;border-radius:0 5px 5px 0}
 .ts-left:after,.ts-right:after{content:'';position:absolute;left:4px;right:4px;bottom:-5px;height:5px;background:repeating-linear-gradient(#f3ead6 0 1px,#c5b493 1px 1.7px);border-radius:0 0 4px 4px;z-index:-1}
 /* Each leaf curves down into the sewn gutter. */
-.ts-pass .ts-left{background:linear-gradient(90deg,#ffffff33,transparent 10%,transparent 78%,#6a48231a 92%,#3e240980 100%) ,var(--paper-cream) center/cover,#fbf3e0;background-blend-mode:normal,soft-light,normal;
+.ts-pass .ts-left{background:linear-gradient(90deg,#ffffff33,transparent 10%,transparent 78%,#6a48230d 94%,#3e24092e 100%) ,var(--paper-cream) center/cover,#fbf3e0;background-blend-mode:normal,soft-light,normal;
  box-shadow:inset 0 1px 0 #fff8,inset -2px 0 2px #4a2a0a40;border-radius:6px 2px 2px 6px}
-.ts-pass .ts-right{background:linear-gradient(270deg,#ffffff33,transparent 10%,transparent 80%,#6a48231f 93%,#3e240973 100%),var(--paper-cream) center/cover,#fbf3e0;background-blend-mode:normal,soft-light,normal;
+.ts-pass .ts-right{background:linear-gradient(270deg,#ffffff33,transparent 10%,transparent 80%,#6a48230d 94%,#3e24092e 100%),var(--paper-cream) center/cover,#fbf3e0;background-blend-mode:normal,soft-light,normal;
  box-shadow:inset 0 1px 0 #fff8;border-left:0;border-radius:2px 6px 6px 2px}
 .ts-pass .ts-left{backface-visibility:hidden}
 /* Thread at the centre fold. */
@@ -53,3 +60,36 @@ main.ab-app,main.ab-app[data-volume=lettering],#root>main:not(.sh-app){backgroun
  .ts-pass .ts-right{border-radius:0 0 8px 8px}
 }
 .ts-pass .ts-strip{text-shadow:0 1px 2px #062014,0 0 12px #06201499}
+
+/* A turning leaf: two hinged panels of one sheet, so the free edge curls as it is pulled. */
+.ab-spread{perspective:2600px}
+.ab-grab{cursor:grab;touch-action:pan-y;user-select:none}
+.ab-grab img{-webkit-user-drag:none}
+.lf{position:absolute;top:0;bottom:0;width:50%;z-index:6;pointer-events:none;transform-style:preserve-3d}
+.lf-fwd{left:50%}.lf-back-turn{left:0}
+.lf-leaf{position:absolute;inset:0;display:flex;transform-style:preserve-3d;transform:rotateY(var(--turn))}
+.lf-fwd .lf-leaf{transform-origin:left center}
+.lf-back-turn .lf-leaf{transform-origin:right center;flex-direction:row-reverse}
+.lf-seg{position:relative;height:100%;transform-style:preserve-3d}
+.lf-inner{flex:0 0 58%}.lf-outer{flex:0 0 42%;transform:rotateY(var(--bend))}
+.lf-fwd .lf-outer{transform-origin:left center}.lf-back-turn .lf-outer{transform-origin:right center}
+.lf-face{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden}
+.lf-back{transform:rotateY(180deg)}
+.lf-page{position:absolute;top:0;height:100%;display:grid}
+.lf-page>.ab-page{width:100%;height:100%;box-shadow:none;transform:none;border-radius:0}
+/* Paper darkens as it lifts away from the light, most near the spine. */
+.lf-face:after{content:'';position:absolute;inset:0;pointer-events:none;opacity:var(--dim);background:linear-gradient(90deg,#2a1a0e59,#2a1a0e14)}
+.lf-back-turn .lf-face:not(.lf-back):after,.lf-fwd .lf-back:after{background:linear-gradient(270deg,#2a1a0e59,#2a1a0e14)}
+.lf-outer .lf-face:after{background:#2a1a0e26}
+/* The lifted leaf throws a soft shadow on the page below it, near the spine. */
+.lf-cast{position:absolute;top:0;bottom:0;pointer-events:none;background:linear-gradient(90deg,#2a1a0e66,#2a1a0e26 40%,#2a1a0e00);filter:blur(4px)}
+.lf-fwd .lf-cast-under{left:0;width:var(--reach);opacity:var(--under)}
+.lf-fwd .lf-cast-over{right:100%;width:var(--land);opacity:var(--over);transform:scaleX(-1);transform-origin:right}
+.lf-back-turn .lf-cast-under{right:0;width:var(--reach);opacity:var(--under);transform:scaleX(-1)}
+.lf-back-turn .lf-cast-over{left:100%;width:var(--land);opacity:var(--over)}
+
+/* Closed: the boards overhang the text block, so only a hairline of page edge shows at the fore edge and foot. */
+.ab-app .ab-cover-out:before{inset:.8% .2% .4% 1.5%;translate:2px 2px;border-radius:2px 8px 8px 2px;box-shadow:1px 1px 0 #0000001f}
+/* Opening: a gentler lens, so the board rises toward you without ballooning past the mat. */
+.ab-app:is(.ab-opening,.ab-closing) .ab-book{perspective:3200px}
+.ab-app .ab-cover .ab-board-edge{width:3px;background:linear-gradient(90deg,#0003,#0005),var(--cover)}

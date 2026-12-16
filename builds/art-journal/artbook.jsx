@@ -7,7 +7,7 @@ import {available,backup as upload,restore as download,versions} from './cloud.j
 import {ScanImg} from './Scan.jsx'
 import {Board,bindings} from './Binding.jsx'
 import {Passport,Impressions} from './passport/Passport.jsx'
-import {Fold} from './app.jsx'
+import {Leaf} from './Leaf.jsx'
 
 const paths={prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',undo:'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',remove:'M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12'}
 const Icon=({name})=><svg viewBox="0 0 24 24" aria-hidden="true"><path d={paths[name]}/></svg>
@@ -42,7 +42,7 @@ export function ArtBook({id}){
  useEffect(()=>{const f=e=>keys.current?.(e);addEventListener('keydown',f);return()=>removeEventListener('keydown',f)},[])
  // Backups: check once, then back up after a quiet spell, when the window hides or the book closes,
  // and again when the Mac comes back online.
- const auto=useRef()
+ const auto=useRef(),hold=useRef(null)
  useEffect(()=>{
   persist()
   const check=()=>available().then(setOnline)
@@ -65,9 +65,22 @@ export function ArtBook({id}){
  // Heavier art paper: the turn settles more slowly and the corner lifts less than in the journal.
  function go(n){
   n=Math.max(0,Math.min(spreads-1,n));if(n===spread||flip||shut)return
-  setPick(null);if(still())setSpread(n);else setFlip({a:spread,b:n,p:0,weight:.55,lift:.06})
+  setPick(null);if(still())setSpread(n);else setFlip({a:spread,b:n,auto:true})
  }
  function open(){setShut(still()?false:'opening')}
+ // Take hold of a page: press anywhere on it and drag more than a few pixels toward the spine.
+ function press(e){
+  if(decorate||flip||shut||e.button!==0||still())return
+  const r=e.currentTarget.getBoundingClientRect(),dir=e.clientX>r.left+r.width/2?1:-1
+  if(spread+dir<0||spread+dir>=spreads)return
+  hold.current={id:e.pointerId,x:e.clientX,dir}
+ }
+ function drag(e){
+  const h=hold.current
+  if(!h||h.id!==e.pointerId||Math.abs(e.clientX-h.x)<6)return
+  hold.current=null;if((e.clientX-h.x)*h.dir>0)return  // pages turn toward the spine
+  setPick(null);setFlip({a:spread,b:spread+h.dir,grab:{id:e.pointerId,x:e.clientX}})
+ }
  function closeCover(){if(!flip&&!shut){setMode('read');setPick(null);setShut(still()?'closed':'closing')}}
  function setPage(i,props){change({...data,pages:pages.map((p,j)=>j===i?{...p,...props}:p)})}
  function setSlot(i,k,value){const slots=[...pages[i].slots];slots[k]=value;setPage(i,{slots})}
@@ -204,9 +217,9 @@ export function ArtBook({id}){
   <div className="ab-stage"><div className="ab-frame">
    {sections.length>0&&<nav className="ab-ribbons" aria-label="Sections">{sections.map((s,i)=><button key={s.spread} className="ab-ribbon" style={{'--c':ribbonColours[i%8]}} aria-current={s===current} onClick={()=>go(s.spread)}>{s.name}</button>)}</nav>}
    <button className="ab-arrow ab-prev" aria-label="Previous pages" disabled={spread===0} onClick={()=>go(spread-1)}><Icon name="prev"/></button>
-   <div ref={bookRef} className="ab-book" style={{'--read':spread/Math.max(1,spreads-1),'--cover':bindings[id]?.[0]||meta.color||'#3f4a44'}}><div className="ab-spread">
+   <div ref={bookRef} onPointerDown={press} onPointerMove={drag} onPointerUp={()=>hold.current=null} className={'ab-book'+(decorate?'':' ab-grab')} style={{'--read':spread/Math.max(1,spreads-1),'--cover':bindings[id]?.[0]||meta.color||'#3f4a44'}}><div className="ab-spread">
     {sheet(flip?flip.b:spread,!flip)}
-    {flip&&<><div className={'still '+(flip.b>flip.a?'left':'right')}>{sheet(flip.a)}</div><Fold turn={flip} sheet={sheet} done={commit=>{if(commit)setSpread(flip.b);setFlip(null)}}/></>}
+    {flip&&<><div className={'still '+(flip.b>flip.a?'left':'right')}>{sheet(flip.a)}</div><Leaf turn={flip} face={i=>page(i,false)} done={commit=>{if(commit)setSpread(flip.b);setFlip(null)}}/></>}
    </div>
    {shut&&<button className="ab-cover" aria-label={'Open '+data.title} disabled={shut!=='closed'} onClick={open}>
     <span className="ab-board-edge"/><span className="ab-cover-out"><Board book={meta}/></span><span className="ab-cover-in">{shut!=='closed'&&page(left,false)}</span>

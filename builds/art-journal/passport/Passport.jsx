@@ -102,7 +102,6 @@ export function Passport({data,spread,change,visit,close}){
  return <dialog className="ts-pass" ref={dialog} aria-label="Lettering passport" onCancel={close}
   onKeyDown={e=>e.stopPropagation()}>
   <div className="ts-strip"><span>Tina Singh &nbsp; / &nbsp; Lettering passport</span><button onClick={close}>Back to book ×</button></div>
-  <div className="ts-leaves" aria-hidden="true"/>
   <div className="ts-spread" ref={book}>
    <div className="ts-left" ref={study}>
     <div className="ts-meta">Study {t.number} &nbsp; / &nbsp; {t.lesson}</div>

@@ -14,7 +14,7 @@ export function useCover(shut,setShut){
    const css=book.style
    css.setProperty('--hinge',-180*p+'deg')
    css.setProperty('--slide',-25*(1-p)+'%')
-   css.setProperty('--shade',.58*height)
+   css.setProperty('--shade',.2*height*Math.max(0,reach))
    css.setProperty('--sun',.22*height)
    css.setProperty('--reach',Math.max(.01,reach+.6*height))
    css.setProperty('--blur',1+17*height+'px')
