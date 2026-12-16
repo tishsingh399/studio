@@ -1,30 +1,48 @@
 /* Shelf and art books. Everything is prefixed sh- or ab- so the journal's styles never collide. */
 .sh-app,.ab-app{--ink:#2a2224;--muted:#5e5256;--pill:#fffdf7e6;--line:#8a786d;--wall:#efe5d9;--glow:#fdf9f3;
  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .4 0 0 0 0 .3 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E")}
-main.sh-app,main.ab-app{height:auto;min-height:100dvh;overflow:visible;display:block;text-align:left;user-select:auto;color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;
- background-color:var(--wall);background-image:radial-gradient(ellipse 70% 60% at 28% 22%,var(--glow),#0000 70%),linear-gradient(#0000 55%,#5a3d2a14)}
+main.sh-app,main.ab-app{height:auto;min-height:100dvh;overflow:visible;display:block;text-align:left;user-select:auto;color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif}
+/* One room. The shelf hangs on the plaster wall; open books lie on the linen desk under it.
+   The same window light falls on both. */
+main.sh-app{background:linear-gradient(#f7efe4a6,#f7efe4a6),var(--light-window) center/cover no-repeat,var(--wall-plaster) 0 0/512px,var(--wall);background-blend-mode:normal,multiply,normal}
+main.ab-app,#root>main:not(.sh-app){background:var(--light-window) center/cover no-repeat,var(--desk-linen) center/cover,#d8c9b3;background-blend-mode:soft-light,normal}
 .sh-app :focus-visible,.ab-app :focus-visible{outline:2px solid #2a2224;outline-offset:3px}
 .ab-app svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ab-app button{padding:0}
 .ab-app button:hover{text-decoration:none}
 
-/* Shelf */
+/* Shelf: one oak board on a plaster wall, lit through a window at the upper left. */
 .sh-head{max-width:900px;margin:0 auto;padding:28px 24px 0}
 .sh-head h1{font:400 32px/1 "Times New Roman",serif;letter-spacing:-.03em}
 .sh-head p,.sh-note{margin:6px 0 0;color:var(--muted);font-size:14px}
-.sh-wall{display:grid;place-items:center;min-height:calc(100dvh - 160px);padding:0 16px}
-.sh-shelf{width:min(680px,100%)}
-.sh-row{display:flex;align-items:flex-end;justify-content:center;gap:2px;height:clamp(190px,28vh,240px);padding:0 22px;filter:drop-shadow(16px 10px 12px #3a281a3d) drop-shadow(2px 1px 1px #3a281a30)}
-.sh-board{height:20px;border-radius:2px;background:#b98d60 linear-gradient(#ffe9c84d,#0000 40%,#2a14062e);box-shadow:inset 0 1px 0 #ffeccf99,14px 22px 24px -14px #3a281a66}
+.sh-wall{display:grid;place-items:center;min-height:calc(100dvh - 160px);padding:0 16px;transition:filter .5s,opacity .5s}
+.sh-moving .sh-wall{filter:blur(5px);opacity:.55}
+.sh-shelf{width:min(900px,100%)}
+.sh-row{display:flex;align-items:flex-end;justify-content:center;gap:2px;height:clamp(230px,34vh,320px);position:relative;z-index:2;padding:0 4%;margin-bottom:-1.2%;filter:drop-shadow(14px 9px 10px #3a281a38) drop-shadow(2px 1px 1px #3a281a2e)}
+.sh-board{display:block;width:100%;height:auto}
 .sh-book{position:relative;flex:none;display:flex;align-items:center;justify-content:center;border-radius:3px 3px 1px 1px;text-decoration:none;transition:transform .3s cubic-bezier(.2,.8,.2,1);background-size:auto,420%;background-position:0 0,center}
 .sh-book:hover,.sh-book:focus-visible{transform:translateY(-12px)}
-.sh-journal{width:52px;height:78%;background-color:#e4579b}
-.sh-art{width:46px;height:94%}
-.sh-book i{writing-mode:vertical-rl;transform:rotate(180deg);font:600 11px/1 "Times New Roman",serif;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;color:#fff;text-shadow:0 1px 2px #0007;font-style:normal}
-.sh-ribbon{position:absolute;left:calc(50% - 4px);bottom:-38px;width:8px;height:40px;background:linear-gradient(90deg,#d6417f,#b0245f);clip-path:polygon(0 0,100% 0,100% 100%,50% 84%,0 100%)}
-.sh-extra{flex:none;border-radius:3px 3px 1px 1px;background-image:linear-gradient(90deg,#ffffff30,#0000 40%,#00000026)!important}
-.sh-bookend{flex:none;width:14px;height:46%;margin:0 4px;border-radius:3px 3px 0 0;background:#9a6c43}
+.sh-gone{visibility:hidden}
+.sh-journal{width:56px;height:74%;background-color:#e4579b}
+/* Cloth spines: the linen weave over each book's own colour. */
+.sh-art,.sh-cloth{background-image:linear-gradient(90deg,#ffffff2e,#0000 28%,#0000 72%,#00000033),var(--cloth-linen);background-size:auto,256px;background-blend-mode:normal,soft-light}
+.sh-art{width:48px;height:92%}.sh-art:nth-child(odd of .sh-art){height:86%}
+.sh-book i{writing-mode:vertical-rl;transform:rotate(180deg);font:600 11px/1 "Times New Roman",serif;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;color:#fff;text-shadow:0 1px 2px #0009;font-style:normal}
+.sh-journal i{padding:8px 3px;border-radius:2px;background:#fffdf7e6;color:#8f1f55;text-shadow:none}
+.sh-ribbon{position:absolute;left:calc(50% - 4px);bottom:-40px;width:8px;height:42px;background:linear-gradient(90deg,#d6417f,#b0245f);clip-path:polygon(0 0,100% 0,100% 100%,50% 84%,0 100%);z-index:2}
+.sh-extra{flex:none;border-radius:3px 3px 1px 1px;transform-origin:bottom right;background-image:linear-gradient(90deg,#ffffff30,#0000 40%,#00000026)!important}
+.sh-lean{margin-left:12px}
+.sh-faceout{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;width:118px;height:68%;margin:0 10px 0 14px;padding:9px 9px 7px;rotate:-3deg;transform-origin:bottom left;border-radius:2px 3px 3px 2px;background:#7b8f80 var(--cloth-linen) 0 0/256px;background-blend-mode:overlay;box-shadow:inset 4px 0 4px -2px #0003}
+.sh-faceout img{width:100%;min-height:0;object-fit:cover;border:5px solid #fffdf7;box-shadow:0 1px 2px #0003}
+.sh-faceout em{font:italic 12px/1 "Times New Roman",serif;color:#fffdf7}
 .sh-note{text-align:center;padding:0 16px 24px}
+.sh-thing{flex:none;display:block;height:auto}
+.sh-vase{height:62%;margin-right:10px}.sh-stack{width:96px;margin:0 6px}.sh-cat{height:34%;margin-left:4px}
+/* The book you take down, facing you. */
+.sh-lift{position:fixed;left:-999px;z-index:30;pointer-events:none;transform-origin:center;filter:drop-shadow(18px 26px 26px #3a281a59)}
+.sh-face{position:absolute;inset:0;border-radius:3px 8px 8px 3px;background:center/cover}
+.sh-cloth{display:grid;place-items:center}
+.sh-cloth em{padding:.7em 1.1em;background:#fffdf7 var(--paper-cream) 0 0/256px;color:var(--ink);font:400 clamp(16px,2.4vw,26px)/1 "Times New Roman",serif;font-style:normal;box-shadow:0 1px 2px #0003}
 
 /* Art book */
 .ab-head{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:18px 24px 0}
@@ -34,10 +52,17 @@ main.sh-app,main.ab-app{height:auto;min-height:100dvh;overflow:visible;display:b
 .ab-frame{position:relative;width:min(900px,calc(100vw - 140px))}
 .ab-decorate .ab-stage{padding-top:52px}
 .ab-decorate .ab-frame{width:min(900px,calc(100vw - 140px),calc((100dvh - 400px)*1.36))}
-.ab-book{aspect-ratio:1.36;border-radius:6px;padding:12px;background:var(--cover);background-image:linear-gradient(90deg,#ffffff26,#0000 20%,#0000 80%,#0000002e),var(--grain);background-blend-mode:normal,multiply;box-shadow:16px 22px 30px -10px #3a281a59,2px 3px 4px #3a281a33}
-.ab-spread{display:grid;grid-template-columns:1fr 1fr;height:100%;border-radius:3px;overflow:hidden}
-.ab-page{position:relative;container-type:inline-size;display:flex;align-items:center;justify-content:center;gap:5cqi;padding:8cqi 7cqi 10cqi;background:#f6efe1 var(--grain);background-blend-mode:multiply}
-.ab-paper-white .ab-page{background-color:#fbfaf7}.ab-paper-black .ab-page{background-color:#1f1d1e}
+/* Cloth boards: the linen weave over the book's own colour. */
+.ab-book,.ab-cover-out{background-color:var(--cover);background-image:linear-gradient(90deg,#ffffff26,#0000 20%,#0000 80%,#0000002e),var(--cloth-linen);background-size:auto,256px;background-blend-mode:normal,soft-light}
+.ab-book{position:relative;perspective:2200px;aspect-ratio:1.36;border-radius:6px;padding:12px;box-shadow:16px 22px 30px -10px #3a281a59,2px 3px 4px #3a281a33}
+.ab-spread{position:relative;height:100%}
+.ab-book .ab-sheet{display:grid;grid-template-columns:1fr 1fr;border-radius:3px;overflow:hidden;background:none;box-shadow:none}
+.ab-book .still .ab-sheet{border-radius:0}
+.ab-page{position:relative;container-type:inline-size;display:flex;align-items:center;justify-content:center;gap:5cqi;padding:8cqi 7cqi 10cqi;background:var(--light),linear-gradient(var(--veil),var(--veil)),#f4ecdd var(--paper-cream) 0 0/900px;
+ /* Real paper is mostly flat: a faint grain under a wash of the paper colour, lit from the upper left. */
+ --veil:#f4ecdde0;--light:linear-gradient(135deg,#fffaf21f,#0000 45%,#5a3d2a0d)}
+.ab-paper-white .ab-page{--veil:#faf8f3e6;background-color:#faf8f3;background-image:var(--light),linear-gradient(var(--veil),var(--veil)),var(--paper-white)}
+.ab-paper-black .ab-page{--veil:#1f1d1ed9;background-color:#1f1d1e;background-image:var(--light),linear-gradient(var(--veil),var(--veil)),var(--paper-black)}
 .ab-l{box-shadow:inset -18px 0 22px -16px #3a281a40}.ab-r{box-shadow:inset 18px 0 22px -16px #3a281a40}
 .ab-folio{position:absolute;bottom:8px;font:italic 12px/1 "Times New Roman",serif;color:var(--muted)}
 .ab-paper-black .ab-folio{color:#d8d0c6}
@@ -45,7 +70,9 @@ main.sh-app,main.ab-app{height:auto;min-height:100dvh;overflow:visible;display:b
 .ab-slot{position:relative;flex:1;max-width:100%;height:100%;display:flex;align-items:center;justify-content:center;min-width:0}
 .ab-one .ab-slot{max-width:78%}
 /* A scan on a mat, caption underneath. */
-.ab-mat{margin:0;max-width:100%;max-height:100%;display:flex;flex-direction:column;background:#fffdf8;padding:clamp(5px,3cqi,14px);box-shadow:0 1px 4px #3a281a33;color:var(--ink)}
+.ab-mat{position:relative;margin:0;max-width:100%;max-height:100%;display:flex;flex-direction:column;background:#fffdf8;padding:clamp(5px,3cqi,14px);box-shadow:0 1px 4px #3a281a33;color:var(--ink)}
+/* Black album corners hold each mat to the page. */
+.ab-mat:after{content:"";position:absolute;inset:-3px;pointer-events:none;--c:clamp(12px,6cqi,26px);background:var(--photo-corner-tl) 0 0/var(--c) no-repeat,var(--photo-corner-tr) 100% 0/var(--c) no-repeat,var(--photo-corner-br) 100% 100%/var(--c) no-repeat,var(--photo-corner-bl) 0 100%/var(--c) no-repeat;filter:drop-shadow(0 1px 1px #0004)}
 .ab-mat img{display:block;min-height:0;max-width:100%;object-fit:contain;flex:1}
 .ab-mat figcaption,.ab-cap{margin-top:clamp(4px,2cqi,10px);text-align:center;font:400 clamp(10px,3.4cqi,14px)/1.2 "Times New Roman",serif}
 .ab-empty{width:100%;height:70%;border:1.5px dashed #8a786d;border-radius:4px;color:var(--muted);font-size:clamp(11px,3cqi,13px);padding:8px!important}
@@ -65,6 +92,21 @@ main.sh-app,main.ab-app{height:auto;min-height:100dvh;overflow:visible;display:b
 .ab-arrow{position:absolute;top:50%;width:44px;height:44px;margin-top:-22px;border-radius:50%;display:grid;place-items:center;background:var(--pill);box-shadow:inset 0 0 0 1px var(--line),0 2px 6px #3a281a26}
 .ab-prev{left:-58px}.ab-next{right:-58px}
 .ab-arrow:disabled,.ab-ico:disabled{opacity:.4;cursor:default}
+/* Closed: only the cover shows, centred. Opening: the cover swings over to the left and the book slides back to centre. */
+.ab-cover{position:absolute;top:0;right:0;bottom:0;width:50%;padding:0!important;z-index:9;transform-origin:left center;transform-style:preserve-3d}
+.ab-cover:disabled{opacity:1;cursor:default}
+.ab-cover>span{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.ab-cover-out{display:grid;place-items:center;border-radius:2px 6px 6px 2px;box-shadow:16px 22px 30px -10px #3a281a59,2px 3px 4px #3a281a33,inset 6px 0 6px -4px #0005}
+.ab-cover-in{transform:rotateY(180deg);border-radius:6px 2px 2px 6px;background:linear-gradient(#f4ecdde0,#f4ecdde0),#f4ecdd var(--paper-cream) 0 0/900px}
+.ab-label{padding:.7em 1.2em;background:#fffdf7 var(--paper-cream) 0 0/256px;color:var(--ink);font:400 clamp(18px,2.6vw,30px)/1 "Times New Roman",serif;font-style:normal;box-shadow:0 1px 2px #0003}
+.ab-closed .ab-book{background:none;box-shadow:none;translate:-25% 0}
+.ab-closed .ab-spread{visibility:hidden}
+.ab-opening .ab-book{animation:abSlide .9s cubic-bezier(.36,.02,.21,1) both}
+.ab-opening .ab-cover{animation:abHinge .9s cubic-bezier(.36,.02,.21,1) both}
+@keyframes abSlide{from{translate:-25% 0}to{translate:0 0}}
+@keyframes abHinge{to{transform:rotateY(-180deg)}}
+.ab-closed .ab-arrow,.ab-closed .ab-ribbons,.ab-closed .ab-dock,.ab-closed .ab-tray,.ab-opening .ab-dock,.ab-opening .ab-arrow{visibility:hidden}
+.ab-open-hint{text-align:center;margin:18px 0 0;color:var(--muted);font:italic 14px "Times New Roman",serif}
 /* Dock and tray */
 .ab-dock{position:fixed;left:50%;bottom:16px;translate:-50% 0;z-index:10;display:flex;align-items:center;gap:6px;padding:6px;border-radius:14px;background:var(--pill);box-shadow:inset 0 0 0 1px var(--line),0 8px 22px #3a281a2e;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .ab-seg{display:inline-flex;gap:2px}
@@ -93,7 +135,7 @@ main.sh-app,main.ab-app{height:auto;min-height:100dvh;overflow:visible;display:b
 .ab-msg{position:fixed;left:50%;bottom:80px;translate:-50% 0;z-index:20;background:#2a2224;color:#fffdf7;padding:9px 14px;border-radius:10px;font-size:13px;max-width:calc(100vw - 32px)}
 
 @media (max-width:700px){
- .sh-head{padding:18px 16px 0}.sh-head h1{font-size:26px}.sh-row{padding:0 8px;height:170px}.sh-extra{display:none}
+ .sh-head{padding:18px 16px 0}.sh-head h1{font-size:26px}.sh-row{padding:0 8px;height:170px}.sh-extra,.sh-faceout,.sh-stack{display:none}.sh-vase{height:46%;margin-right:4px}.sh-cat{height:28%}
  .ab-head{grid-template-columns:auto 1fr;padding:14px 16px 0}.ab-head h1{font-size:20px;text-align:left}
  .ab-stage{padding:52px 16px 180px;place-items:start center}
  .ab-frame,.ab-decorate .ab-frame{width:calc(100vw - 32px)}

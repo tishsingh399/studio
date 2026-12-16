@@ -1,13 +1,17 @@
 import React,{useState,useEffect,useRef} from 'react'
 import {shelf,loadBook,saveBook,emptyArtBook,importScans,blankPage,validArtBook} from './books.js'
+import {Fold} from './app.jsx'
 
 const paths={prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',undo:'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',remove:'M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12'}
 const Icon=({name})=><svg viewBox="0 0 24 24" aria-hidden="true"><path d={paths[name]}/></svg>
 const ribbonColours=['#b0245f','#2f6b5a','#7a4a1f','#2d5a8a','#8a3a8f','#5a5a1f','#a63a2a','#3d4a5c']
 const slotsFor=p=>p.layout==='two'?2:1
+const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export function ArtBook({id}){
  const [meta,setMeta]=useState(null),[data,setData]=useState(null),[spread,setSpread]=useState(0),[mode,setMode]=useState('read'),[tab,setTab]=useState('My scans'),[pick,setPick]=useState(null),[msg,setMsg]=useState(''),[name,setName]=useState('')
+ // The book starts closed. 'opening' while the cover swings; flip is a page turn in progress.
+ const [shut,setShut]=useState('closed'),[flip,setFlip]=useState(null)
  const history=useRef([]),upload=useRef(),restore=useRef(),timer=useRef(),keys=useRef()
  function hint(s){setMsg(s);clearTimeout(timer.current);timer.current=setTimeout(()=>setMsg(''),3500)}
  useEffect(()=>{let live=true
@@ -21,7 +25,12 @@ export function ArtBook({id}){
  function save(next){saveBook(id,next).catch(()=>hint('Could not save. Download a backup.'))}
  function change(next){history.current=[...history.current.slice(-19),data];setData(next);save(next)}
  function undo(){const prev=history.current.pop();if(!prev)return hint('Nothing to undo');setData(prev);setPick(null);save(prev)}
- function go(n){setSpread(Math.max(0,Math.min(spreads-1,n)));setPick(null)}
+ // Heavier art paper: the turn settles more slowly and the corner lifts less than in the journal.
+ function go(n){
+  n=Math.max(0,Math.min(spreads-1,n));if(n===spread||flip||shut)return
+  setPick(null);if(still())setSpread(n);else setFlip({a:spread,b:n,p:0,weight:.55,lift:.06})
+ }
+ function open(){setShut(still()?false:'opening')}
  function setPage(i,props){change({...data,pages:pages.map((p,j)=>j===i?{...p,...props}:p)})}
  function setSlot(i,k,value){const slots=[...pages[i].slots];slots[k]=value;setPage(i,{slots})}
  // Placing a scan: into the chosen spot, or else the first empty spot on this spread.
@@ -58,13 +67,13 @@ export function ArtBook({id}){
 
  const sections=[...data.sections].sort((a,b)=>a.spread-b.spread),current=sections.filter(s=>s.spread<=spread).at(-1)
  const decorate=mode==='decorate'
- function page(i){
+ function page(i,live){
   const p=pages[i],side=i%2?'ab-r':'ab-l'
   if(!p)return <div key={i} className={'ab-page '+side}/>
   return <div key={i} className={'ab-page '+side+' ab-'+p.layout}>
    {[...Array(slotsFor(p)).keys()].map(k=>{
     const s=p.slots[k],scan=s&&scans[s.scan],on=pick?.page===i&&pick?.slot===k
-    if(!decorate)return <div key={k} className="ab-slot">{scan&&<figure className="ab-mat"><img src={scan.url} alt={s.caption}/><figcaption>{s.caption}</figcaption></figure>}</div>
+    if(!decorate||!live)return <div key={k} className="ab-slot">{scan&&<figure className="ab-mat"><img src={scan.url} alt={s.caption}/><figcaption>{s.caption}</figcaption></figure>}</div>
     return <div key={k} className="ab-slot">
      <button className={(scan?'ab-mat':'ab-empty')+(on?' ab-on':'')} aria-pressed={on} aria-label={scan?'Select '+s.caption:'Empty spot on page '+(i+1)} onClick={()=>setPick(on?null:{page:i,slot:k})}>
       {scan?<><img src={scan.url} alt=""/><span className="ab-cap">{s.caption}</span></>:'Choose a scan from the tray'}
@@ -77,15 +86,24 @@ export function ArtBook({id}){
    <span className="ab-folio">{i+1}</span>
   </div>
  }
+ // One spread as a single sheet, so the journal's fold can turn it.
+ const sheet=(n,live=false)=><div className="sheet ab-sheet">{[n*2,n*2+1].map(i=>page(i,live))}</div>
  const scanKeys=Object.keys(scans)
- return <main className={'ab-app ab-paper-'+data.paper+(decorate?' ab-decorate':'')}>
+ return <main className={'ab-app ab-paper-'+data.paper+(decorate?' ab-decorate':'')+(shut?' ab-'+shut:'')}>
   <header className="ab-head"><a className="ab-back" href="#">‹ Shelf</a><h1>{data.title}</h1></header>
   <div className="ab-stage"><div className="ab-frame">
    {sections.length>0&&<nav className="ab-ribbons" aria-label="Sections">{sections.map((s,i)=><button key={s.spread} className="ab-ribbon" style={{'--c':ribbonColours[i%8]}} aria-current={s===current} onClick={()=>go(s.spread)}>{s.name}</button>)}</nav>}
    <button className="ab-arrow ab-prev" aria-label="Previous pages" disabled={spread===0} onClick={()=>go(spread-1)}><Icon name="prev"/></button>
-   <div className="ab-book" style={{'--cover':meta.color||'#3f4a44'}}><div className="ab-spread">{[left,left+1].map(page)}</div></div>
+   <div className="ab-book" style={{'--cover':meta.color||'#3f4a44'}}><div className="ab-spread">
+    {sheet(flip?flip.b:spread,!flip)}
+    {flip&&<><div className={'still '+(flip.b>flip.a?'left':'right')}>{sheet(flip.a)}</div><Fold turn={flip} sheet={sheet} done={commit=>{if(commit)setSpread(flip.b);setFlip(null)}}/></>}
+   </div>
+   {shut&&<button className="ab-cover" aria-label={'Open '+data.title} disabled={shut==='opening'} onClick={open} onAnimationEnd={e=>{if(e.target===e.currentTarget)setShut(false)}}>
+    <span className="ab-cover-out"><em className="ab-label">{data.title}</em></span><span className="ab-cover-in"/>
+   </button>}
+  </div>
    <button className="ab-arrow ab-next" aria-label="Next pages" disabled={spread===spreads-1} onClick={()=>go(spread+1)}><Icon name="next"/></button>
-  </div></div>
+  </div>{shut==='closed'&&<p className="ab-open-hint">Tap the cover to open</p>}</div>
 
   <section className={'ab-tray'+(decorate?' ab-show':'')} aria-label="Decorate tray" inert={!decorate}>
    <div className="ab-tabs" role="tablist">{['My scans','Layout','Book'].map(t=><button key={t} role="tab" aria-selected={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</div>

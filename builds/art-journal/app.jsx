@@ -54,7 +54,7 @@ function settle(turn,width,draw,done,commit){
  const from=p
  function tick(now){
   const dt=Math.min(32,now-(last??now-16));last=now
-  v+=((target-p)*1.4e-4-v*.014)*dt;p+=v*dt
+  v+=((target-p)*1.4e-4*(turn.weight??1)-v*.014)*dt;p+=v*dt
   turn.rest=from===target?0:Math.abs(target-p)/Math.abs(target-from)
   if((p-target)*dir>=0){p=target;turn.rest=0;if(Math.abs(v)>8e-4)v=-v*.22;else{draw(target);done(commit);return}}
   draw(p);frame=requestAnimationFrame(tick)
@@ -77,7 +77,7 @@ function halfPlane(poly,mid,n,keep){
 }
 function foldGeometry(p,W,H,turn){
  const y0=turn.y0??1,C=[W,y0*H]
- const lift=-(y0?1:-1)*Math.sin(p*Math.PI)*.12
+ const lift=-(y0?1:-1)*Math.sin(p*Math.PI)*(turn.lift??.12)
  // While dragging, the corner keeps the pointer's height; once released it
  // eases back onto the scripted arc as the spring runs out.
  const dy=turn.drag?turn.dy??lift:lift+((turn.dy??lift)-lift)*(turn.rest??0)
@@ -506,6 +506,10 @@ createRoot(document.getElementById('root')).render(<Root/>)
 // Imports are hoisted, so they still load before anything runs.
 import {Shelf} from './shelf.jsx'
 import {ArtBook} from './artbook.jsx'
+// Art books turn their pages with the same fold.
+export {Fold}
+// Room, paper and cloth textures (the hyphenated names from assets/), for the stylesheets.
+for(const k in art)if(k.includes('-'))document.documentElement.style.setProperty('--'+k,'url('+art[k]+')')
 function Root(){
  const [route,setRoute]=state(location.hash.slice(1))
  useEffect(()=>{const f=()=>setRoute(location.hash.slice(1));addEventListener('hashchange',f);return()=>removeEventListener('hashchange',f)},[])

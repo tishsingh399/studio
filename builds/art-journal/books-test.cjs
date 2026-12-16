@@ -12,7 +12,7 @@ for(const [w,h] of [[1300,850],[390,844]]){
 
  await p.goto(home);await p.waitForSelector('.sh-book')
  assert.deepEqual(await p.locator('.sh-book').evaluateAll(a=>a.map(x=>x.getAttribute('href'))),['#journal','#lettering','#watercolour','#sketching'])
- await p.click('[href="#lettering"]');await p.waitForSelector('.ab-book')
+ await p.click('[href="#lettering"]');await p.click('.ab-cover');await p.waitForSelector('.ab-cover',{state:'detached'})
  assert.equal(await p.textContent('.ab-head h1'),'Lettering')
  await p.click('text="Decorate"')
  await p.setInputFiles('.ab-app input[accept="image/*"]',['mockups/bike.webp','mockups/marigold.webp','mockups/script.webp'])
@@ -34,7 +34,7 @@ for(const [w,h] of [[1300,850],[390,844]]){
  assert.equal(Object.keys(saved.scans).length,3);assert.equal(saved.pages[1].slots[1].caption,'Marigold, first proof')
 
  // Everything is still there after a reload.
- await p.reload();await p.waitForSelector('.ab-mat')
+ await p.reload();await p.click('.ab-cover');await p.waitForSelector('.ab-mat')
  assert.equal(await p.locator('.ab-mat').count(),2)
  assert.equal(await p.textContent('.ab-ribbon'),'Alphabets')
  assert.equal(await p.locator('figcaption').nth(1).textContent(),'Marigold, first proof')
@@ -42,7 +42,8 @@ for(const [w,h] of [[1300,850],[390,844]]){
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),w,'no sideways scroll')
 
  // Books stay separate: Watercolour is empty and the journal is unchanged.
- await p.click('text=‹ Shelf');await p.click('[href="#watercolour"]');await p.waitForSelector('.ab-book')
+ await p.click('text=‹ Shelf');await p.waitForSelector('.sh-lift',{state:'detached'})  // Lettering slides back into its slot
+ await p.click('[href="#watercolour"]');await p.waitForSelector('.ab-book')
  assert.equal(await p.locator('.ab-mat').count(),0)
  assert.equal(await p.evaluate(()=>new Promise(ok=>{const q=indexedDB.open('tina-book',1);q.onsuccess=()=>{const g=q.result.transaction('data').objectStore('data').get('collage3');g.onsuccess=()=>ok(JSON.stringify(g.result))}})),journalSave,'journal save untouched')
  await p.goto(home+'#journal');await p.click('.board');await p.waitForTimeout(1000)
