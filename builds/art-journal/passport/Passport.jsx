@@ -1,4 +1,5 @@
-import React,{useRef,useState,useEffect} from 'react'
+import React,{useRef,useState,useEffect,useLayoutEffect} from 'react'
+import {gsap} from 'gsap'
 import {Seal,Glyph,techniques} from './Marks.jsx'
 
 // Skeletons sit under the translucent ink layer. All coordinates are in the glyph's 100-unit square.
@@ -69,7 +70,7 @@ function Tracing({tech:t}){
 }
 
 export function Passport({data,spread,change,visit,close}){
- const dialog=useRef(null), study=useRef(null)
+ const dialog=useRef(null), study=useRef(null), book=useRef(null), right=useRef(null)
  const earned=records(data)
  const [t,choose]=useState(()=>techniques.find(x=>!earned.some(r=>r.tech===x))||techniques[0])
  const [pressed,press]=useState(null)
@@ -79,17 +80,37 @@ export function Passport({data,spread,change,visit,close}){
   el.showModal()
   return ()=>el.close()
  },[])
+ // The passport lands on the mat, its first leaf swings open, and it tilts a little toward the pointer.
+ useLayoutEffect(()=>{
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+  const el=book.current,ctx=gsap.context(()=>{
+   gsap.set(el,{rotationX:7,transformOrigin:'50% 60%'})
+   gsap.timeline()
+    .from(el,{y:90,rotationX:32,scale:.93,autoAlpha:0,duration:.85,ease:'power3.out'})
+    .from(study.current,{rotationY:-112,transformOrigin:'right center',duration:1.05,ease:'power2.inOut'},'-=.45')
+   const rx=gsap.quickTo(el,'rotationX',{duration:.9,ease:'power3'}),ry=gsap.quickTo(el,'rotationY',{duration:.9,ease:'power3'}),sx=gsap.quickTo(el,'--sx',{duration:.9,ease:'power3'})
+   const move=e=>{if(e.pointerType!=='mouse')return;const x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5;rx(7-y*5);ry(x*6);sx(-x*28)}
+   dialog.current.addEventListener('pointermove',move)
+   return ()=>dialog.current?.removeEventListener('pointermove',move)
+  })
+  return ()=>ctx.revert()
+ },[])
+ function pressStamp(){
+  change(stamp(data,t,spread));press(t)
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)gsap.fromTo(right.current,{y:0},{y:4,duration:.09,delay:.12,yoyo:true,repeat:1,ease:'power2.out'})
+ }
  return <dialog className="ts-pass" ref={dialog} aria-label="Lettering passport" onCancel={close}
   onKeyDown={e=>e.stopPropagation()}>
   <div className="ts-strip"><span>Tina Singh &nbsp; / &nbsp; Lettering passport</span><button onClick={close}>Back to book ×</button></div>
-  <div className="ts-spread">
+  <div className="ts-spread" ref={book}>
    <div className="ts-left" ref={study}>
     <div className="ts-meta">Study {t.number} &nbsp; / &nbsp; {t.lesson}</div>
     <h2>{t.name}</h2>
     <Tracing key={t.id} tech={t}/>
     <p>{t.prompt}</p>
    </div>
-   <div className="ts-right">
+   <div className="ts-right" ref={right}>
+    <div className="ts-tabs" aria-hidden="true">{techniques.map(x=><span key={x.id} onClick={()=>choose(x)} className={(earned.some(r=>r.tech===x)?'ts-tab-on ':'')+(t===x?'ts-tab-here':'')} style={{'--ink':x.ink}}>{x.number}</span>)}</div>
     <div className="ts-meta">Stamp register &nbsp; · &nbsp; {earned.length} of 7</div>
     <div className="ts-grid">
      {techniques.map((x,i)=>{
@@ -103,7 +124,7 @@ export function Passport({data,spread,change,visit,close}){
     <div className="ts-bottom">
      <div className="ts-meta" role="status">{record?'Stamped '+record.date+' · pp. '+(record.spread*2+1)+'–'+(record.spread*2+2):'When your study is complete'}</div>
      {record?<button className="ts-press" onClick={()=>visit(record.spread)}>View stamped spread ↗</button>:
-      <button className="ts-press" style={{background:t.ink}} onClick={()=>{change(stamp(data,t,spread));press(t)}}>Stamp pages {spread*2+1}–{spread*2+2}</button>}
+      <button className="ts-press" style={{background:t.ink}} onClick={pressStamp}>Stamp pages {spread*2+1}–{spread*2+2}</button>}
     </div>
    </div>
   </div>

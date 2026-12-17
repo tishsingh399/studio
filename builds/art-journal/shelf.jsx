@@ -16,7 +16,7 @@ let away=null
 function Cover({b}){
  return b.type==='journal'
   ?<ScrapCover/>
-  :<Board book={b}/>
+  :<Board book={b} cover={b.cover}/>
 }
 
 // Where a book faces you when it is off the shelf: centred, about the size of the open journal's cover.
@@ -66,7 +66,8 @@ export function Shelf(){
     {prefs.Bookends!==false&&before.map(extra)}
     {books?.map(b=><a key={b.id} ref={el=>slots.current[b.id]=el} href={'#'+b.id} onClick={e=>take(e,b)}
       data-book={b.id} className={'sh-book sh-'+b.type+(moving?.b.id===b.id?' sh-gone':'')} aria-label={b.title+', '+(b.type==='journal'?'journal':'art book')}
-      style={{backgroundColor:bindings[b.id]?.[0]||b.color,'--thread':bindings[b.id]?.[1]}}>
+      data-cover={b.cover&&art[b.cover]?'':undefined}
+      style={{backgroundColor:bindings[b.id]?.[0]||b.color,'--thread':bindings[b.id]?.[1],...b.cover&&art[b.cover]&&{'--spine-art':`url(${art[b.cover]})`}}}>
      <i>{b.type==='journal'?'journal':b.title}</i>
      <span className="sh-print" aria-hidden="true"/>
      {prefs.Ribbons!==false&&<span className="sh-ribbon" aria-hidden="true"/>}</a>)}
@@ -78,7 +79,7 @@ export function Shelf(){
    </div>
    <img className="sh-board" src={art['shelf-oak']} alt=""/>
   </div></div>
-  <p className="sh-note">{failed?'This browser is not saving right now, so changes will be lost when you leave.':'Art books save locally. Use the Book tab for private backups.'}</p>
+  <p className="sh-note">{failed?'This browser is not saving right now, so changes will be lost when you leave.':'Art books save on this Mac and back up to your private library on their own.'}</p>
   {moving&&<div className="sh-lift" ref={lift} aria-hidden="true"><Cover b={moving.b}/></div>}
  </main>
 }

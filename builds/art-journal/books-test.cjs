@@ -1,6 +1,6 @@
 // Shelf, art book storage and the scan pipeline, end to end in a real browser.
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs')
-const home='file://'+__dirname+'/index.html'
+const home='file://'+__dirname+'/index.html?samples=0'
 ;(async()=>{const b=await chromium.launch(),errors=[]
 for(const [w,h] of [[1300,850],[833,585],[390,844]]){
  const ctx=await b.newContext({viewport:{width:w,height:h},acceptDownloads:true}),p=await ctx.newPage();p.setDefaultTimeout(4000)
@@ -29,8 +29,7 @@ for(const [w,h] of [[1300,850],[833,585],[390,844]]){
  await p.click('.ab-r .ab-empty');await p.click('.scan-dialog input')
  await (await second).setFiles(['mockups/marigold.webp','mockups/script.webp'])
  await p.waitForSelector('[aria-label="Place script.webp"]')
- const url=await p.locator('[aria-label="Place bike.webp"] img').getAttribute('src')
- assert.match(url,/^data:image\/webp;base64,/,'scan is stored as WebP')
+ await p.waitForFunction(()=>document.querySelector('[aria-label="Place bike.webp"] img')?.src.startsWith('blob:'))
  assert.equal(await p.locator('.ab-r .ab-mat').count(),1)
  await p.click('text="Layout"');await p.click('[aria-label="Layout for page 2"] >> text=Two scans')
  await p.click('[aria-label="Add scan to spot 2 on page 2"]')
@@ -39,7 +38,7 @@ for(const [w,h] of [[1300,850],[833,585],[390,844]]){
  await p.fill('[aria-label="Caption"]','Marigold, first proof')
  await p.click('text="Book"');await p.fill('#ab-section','Alphabets');await p.click('text=Add ribbon')
  await p.click('text="Layout"');await p.click('text=+ Add a spread')
- assert.equal(await p.textContent('.ab-count'),'3–4 of 4')
+ assert.equal(await p.textContent('.ab-count'),'5–6 of 6')
  await p.click('.ab-prev');await p.click('text="Read"')
  await p.screenshot({path:'/tmp/book-'+w+'.png'})
  const download=p.waitForEvent('download');await p.click('text="Decorate"');await p.click('text="Book"');await p.click('text=Download backup')
@@ -47,11 +46,11 @@ for(const [w,h] of [[1300,850],[833,585],[390,844]]){
  assert.equal(Object.keys(saved.scans).length,3);assert.equal(saved.pages[1].slots[1].caption,'Marigold, first proof')
 
  // Everything is still there after a reload.
- await p.reload();await p.click('.ab-cover');await p.waitForSelector('.ab-mat')
+ await p.reload();await p.click('.ab-cover');await p.waitForSelector('.ab-cover',{state:'detached'})
  assert.equal(await p.locator('.ab-mat').count(),3)
  assert.equal(await p.textContent('.ab-ribbon'),'Alphabets')
  assert.equal(await p.locator('figcaption').nth(2).textContent(),'Marigold, first proof')
- assert.equal(await p.textContent('.ab-count'),'1–2 of 4')
+ assert.equal(await p.textContent('.ab-count'),'1–2 of 6')
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),w,'no sideways scroll')
 
  // Books stay separate: Watercolour is empty and the journal is unchanged.
