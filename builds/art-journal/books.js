@@ -49,7 +49,7 @@ function dropSampleArt(book){
  const scans=Object.fromEntries(Object.entries(book.scans).filter(([k])=>!gone.has(k)))
  return {...book,scans,pages:book.pages.map(p=>({...p,slots:p.slots.map(s=>s&&gone.has(s.scan)?null:s)}))}
 }
-const newCovers={watercolour:'cover-emerald-marigold',sketching:'cover-marbled',lettering:'cover-swan-print'}
+const newCovers={watercolour:'cover-emerald-marigold',sketching:'cover-marbled',lettering:'cover-sun-moon'}
 export async function loadBook(meta){
  let book=(await read('book:'+meta.id))??emptyArtBook(meta)
  if(book.type!=='art')return book
@@ -57,6 +57,8 @@ export async function loadBook(meta){
  if(cleaned){book=cleaned;await write('book:'+meta.id,book)}
  // New covers arrive once per book; "Original cover" in Book › Cover still brings the old one back.
  if(!book.newCover&&newCovers[meta.id]&&!book.cover){book={...book,cover:newCovers[meta.id],newCover:1};await write('book:'+meta.id,book);await shelfCover(meta.id,book.cover)}
+ // The Journal took the swan print, so Lettering moves to sun and moon once.
+ if(meta.id==='lettering'&&book.newCover===1&&book.cover==='cover-swan-print'){book={...book,cover:'cover-sun-moon',newCover:2};await write('book:'+meta.id,book);await shelfCover(meta.id,book.cover)}
  if(book.samples||/[?&]samples=0/.test(location.search))return book  // samples=0: tests start from an empty book
  const next=withSamples(meta.id,book);await write('book:'+meta.id,next);return next
 }
