@@ -304,12 +304,7 @@ function Clasp({shut,busy,toggle}){
 // Opened from the shelf: show a way back to it.
 const fromShelf=()=>typeof location!=='undefined'&&location.hash==='#journal'
 function ScrapCover(){
- return <span className="scrap-cover"><span>Journal</span>
-  <img className="scrap-swan" src={art.swan} alt=""/>
-  <img className="scrap-tape" src={art.gingham} alt=""/>
-  <img className="scrap-ticket" src={art.cinema} alt=""/>
-  <img className="scrap-check" src={art.check} alt=""/>
- </span>
+ return <span className="scrap-cover" style={{background:`linear-gradient(90deg,#0003,transparent 12%),url(${art['cover-swan-print']}) center/cover`}}/>
 }
 function App(){
 const [paper,showPaper]=state(false)
