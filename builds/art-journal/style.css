@@ -177,3 +177,30 @@ main[data-mode=stick] .rail{height:clamp(48px,9vh,88px)}
 .still.flap:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:9;background:linear-gradient(var(--fa),#0000 calc(var(--fs) - 1px),#2a1d1a38 var(--fs),#fff8 calc(var(--fs) + 3%),#2a1d1a14 calc(var(--fs) + 14%),#0000 calc(var(--fs) + 40%))}
 .fold .still{will-change:clip-path}
 .toShelf{position:absolute;left:3%;top:52px;font:14px -apple-system,BlinkMacSystemFont,sans-serif;color:#2a2224;text-decoration:none;padding:6px 12px;border-radius:99px;background:#fffdf7;box-shadow:inset 0 0 0 1px #e2d8cf}.toShelf:hover{text-decoration:underline}
+
+/* Live opening (exp/journal-opening). The book holds still, so closed and open share one position.
+   The cover lifts slowly, tips past upright and settles flat, with no bounce. ?classic-opening turns this off. */
+.book:not(.classic){--lift:1.2s;--board:.42cqw}
+.book:not(.classic):is(.unfolding,.folding){animation:none}
+.book:not(.classic):is(.unfolding,.folding) .board{animation:liftCover var(--lift) both}
+.book:not(.classic).unfolding .board{animation-delay:.22s}
+.book:not(.classic).folding .board{animation-direction:reverse}
+.book:not(.classic).folding .hasp{animation-delay:var(--lift)}
+@keyframes liftCover{
+ 0%{transform:rotateY(0);animation-timing-function:cubic-bezier(.45,0,.7,.5)}
+ 52%{transform:rotateY(-96deg);animation-timing-function:cubic-bezier(.2,.45,.25,1)}
+ 100%{transform:rotateY(-180deg)}
+}
+/* The board has a thickness while it turns, so it reads as board rather than card. */
+.book:not(.classic):is(.unfolding,.folding) .board .outside{transform:translateZ(var(--board))}
+.book:not(.classic):is(.unfolding,.folding) .board:before{content:"";position:absolute;top:1.2%;bottom:1.2%;right:0;width:var(--board);border-radius:1px;background:linear-gradient(90deg,#b9568a,#d77fae 45%,#9c3f70);transform-origin:right center;transform:rotateY(90deg)}
+/* Contact shadow: the page under the cover is shaded at the spine while the cover is low, and clears as it rises.
+   The inside face is in shadow while it stands upright and takes the light as it lands. */
+.book:not(.classic):is(.unfolding,.folding) .bed:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;background:linear-gradient(90deg,#2a1a22 0%,#2a1a2266 18%,transparent 62%);animation:liftShade var(--lift) both}
+.book:not(.classic):is(.unfolding,.folding) .board .inside:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;background:linear-gradient(270deg,#2a1a22aa,#2a1a2233 55%,transparent);animation:landLight var(--lift) both}
+.book:not(.classic).unfolding :is(.bed,.board .inside):after{animation-delay:.22s}
+.book:not(.classic).folding :is(.bed,.board .inside):after{animation-direction:reverse}
+@keyframes liftShade{0%{opacity:.55}45%{opacity:.18}70%,100%{opacity:0}}
+@keyframes landLight{0%,48%{opacity:1}100%{opacity:0}}
+.paging,footer{transition:opacity .28s ease}
+@media(prefers-reduced-motion:reduce){.paging,footer{transition:none}}

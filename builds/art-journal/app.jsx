@@ -302,6 +302,8 @@ function Clasp({shut,busy,toggle}){
 }
 
 // Opened from the shelf: show a way back to it.
+// ?classic-opening restores the 0.88 s sliding opening, for comparison or rollback.
+const classicOpening=typeof location!=='undefined'&&location.search.includes('classic-opening'),HINGE_MS=classicOpening?880:1420
 const fromShelf=()=>typeof location!=='undefined'&&location.hash==='#journal'
 function ScrapCover(){
  return <span className="scrap-cover" style={{background:`linear-gradient(90deg,#0003,transparent 12%),url(${art['cover-swan-print']}) center/cover`}}/>
@@ -335,7 +337,7 @@ function closeBook(){
  bookmark.current=page
  D(null);S(null);M('turn');reset()
  if(matchMedia('(prefers-reduced-motion: reduce)').matches||flip){F(null)}
- else {F({a:page,b:-1});hingeTimer.current=setTimeout(()=>F(null),880)}
+ else {F({a:page,b:-1});hingeTimer.current=setTimeout(()=>F(null),HINGE_MS)}
  P(-1)
 }
 function go(n){
@@ -343,7 +345,7 @@ function go(n){
  if(flip||gesture.current)return
  n=clamp(n,-1,pages.length-1);if(n===page)return
  S(null);if(n<0||page<0||mode!=='stick')M('turn');if(n<0||page<0||mode==='orbit')reset();G(false);L(null)
- const time=matchMedia('(prefers-reduced-motion: reduce)').matches?0:880
+ const time=matchMedia('(prefers-reduced-motion: reduce)').matches?0:HINGE_MS
  if(time&&page>=0&&n>=0){F({a:page,b:n,p:0});return}
  if(time){F({a:page,b:n});hingeTimer.current=setTimeout(()=>F(null),time)}
  P(n)
@@ -467,18 +469,20 @@ const cover=<ScrapCover/>
 const shut=closed&&!closing,hinge=opening||closing
 const hingePage=closing?flip.a:Math.max(0,page)
 const panel=sel&&mode==='stick'&&!flip
+// Open-book controls wait for the cover to land, and leave as soon as it starts to close.
+const chrome=closed||(hinge&&!classicOpening)?{visibility:'hidden',opacity:0}:{visibility:'visible',opacity:1}
 function duplicate(){let o={...sel,id:uid(),x:clamp(sel.x+4,4,96),y:clamp(sel.y+4,4,96)};update([...items,o]);S(o.id)}
 return <main className={flip?'moving':''} data-mode={mode} data-closed={shut?'yes':'no'} onPointerMove={move} onPointerUp={up} onPointerCancel={e=>{let g=gesture.current;if(!g||e.pointerId!==g.pointer)return;gesture.current=null;if(g.handle){D(null);return}if(g?.turn){F(null)}else if(g?.key){g.el.firstElementChild.style.transform='';g.el.style.zIndex=''}else if(g?.obj){g.el.style.left=g.obj.x+'%';g.el.style.top=g.obj.y+'%'}}}>
-<header>{fromShelf()&&<a className="toShelf" href="#">‹ Shelf</a>}{!closed&&<button className="closeBook" onClick={closeBook} title="Close book (Esc)"><Glyph name="Close"/>Close book</button>}<h1>tina’s journal book</h1><button className="gallery" onClick={()=>G(true)}>gallery ↗</button>
+<header>{fromShelf()&&<a className="toShelf" href="#">‹ Shelf</a>}{!closed&&!(hinge&&!classicOpening)&&<button className="closeBook" onClick={closeBook} title="Close book (Esc)"><Glyph name="Close"/>Close book</button>}<h1>tina’s journal book</h1><button className="gallery" onClick={()=>G(true)}>gallery ↗</button>
 <small>{shut?'tap the cover to open':mode==='turn'?'drag a page or tap either side':mode==='stick'?(sel?'drag a handle to resize · use the circle to rotate':'drop a scrap on the page · tap a piece to edit'):'drag the book to look around'}</small>
 {mode==='stick'&&!closed&&<nav className="actions" aria-label="Journal actions">
 {[['Index',()=>go(6),'Go to index'],['Spread',newPage,'Add a spread'],['Note',()=>N({note:''}),'Write a note'],['Scan',()=>showImport(true),'Import a scan'],['Undo',undo,'Undo last edit']].map(([name,run,title])=><button key={name} title={title} onClick={run}><Glyph name={name}/><span>{name}</span></button>)}
 </nav>}
 </header>
-{<nav className="paging" style={{visibility:closed?'hidden':'visible'}}><button disabled={!page||!!flip} onClick={()=>go(page-1)}>← Previous</button><span aria-live="polite">{sections[page]||'Journal'} · {page+1} / {pages.length}</span>{page===pages.length-1?<button onClick={newPage}>+ New spread</button>:<button disabled={!!flip} onClick={()=>go(page+1)}>Next →</button>}<button className="blankJump" disabled={!!flip} onClick={()=>{let n=pages.findIndex((p,i)=>i>0&&!p.length);if(n<0)newPage();else go(n)}}>blank page</button></nav>}
+{<nav className="paging" style={chrome}><button disabled={!page||!!flip} onClick={()=>go(page-1)}>← Previous</button><span aria-live="polite">{sections[page]||'Journal'} · {page+1} / {pages.length}</span>{page===pages.length-1?<button onClick={newPage}>+ New spread</button>:<button disabled={!!flip} onClick={()=>go(page+1)}>Next →</button>}<button className="blankJump" disabled={!!flip} onClick={()=>{let n=pages.findIndex((p,i)=>i>0&&!p.length);if(n<0)newPage();else go(n)}}>blank page</button></nav>}
 <div className={'stage '+(shut?'shut':'')}>
 {panel&&<Tools obj={draft?{...sel,...draft}:sel} label={label(sel.key)} edit={props=>patch(sel.id,props)} order={order} copy={duplicate} remove={()=>{update(items.filter(o=>o!==sel));S(null)}} view={()=>L(sel)} undo={undo} done={()=>S(null)}/>}
-<div ref={book} className={'book '+mode+(shut?' folded':opening?' unfolding':closing?' folding':'')} onPointerDown={closed||hinge?undefined:e=>down(e)} style={{'--read':Math.max(0,page)/(pages.length-1),transform:'translateX('+(shut?'-30%':'0%')+') scale('+view.z+') rotateX('+view.x+'deg) rotateY('+view.y+'deg) rotateZ(-1deg)'}}>
+<div ref={book} className={'book '+mode+(classicOpening?' classic':'')+(shut?' folded':opening?' unfolding':closing?' folding':'')} onPointerDown={closed||hinge?undefined:e=>down(e)} style={{'--read':Math.max(0,page)/(pages.length-1),transform:'translateX('+(shut&&classicOpening?'-30%':'0%')+') scale('+view.z+') rotateX('+view.x+'deg) rotateY('+view.y+'deg) rotateZ(-1deg)'}}>
 {!shut&&!hinge&&<><div className="binding" style={{backgroundImage:'url('+art.pink+')'}}/></>}
 <Inserts/>
 <div className="paperBlock" aria-hidden="true">{[0,1,2,3,4].map(i=><i key={i} style={{"--i":i}}/>)}</div>
@@ -490,7 +494,7 @@ return <main className={flip?'moving':''} data-mode={mode} data-closed={shut?'ye
 <Trinkets pulse={hinge?'hinge':'rest'}/>
 </div>
 </div>
-{<footer style={{visibility:closed?'hidden':'visible'}}>{mode==='stick'&&<><nav className="tabs">{Object.keys(categories).map(t=><button key={t} className={tab===t?'active':''} onClick={()=>{T(t);M('stick');reset();S(null)}}>{t}</button>)}</nav>
+{<footer style={chrome}>{mode==='stick'&&<><nav className="tabs">{Object.keys(categories).map(t=><button key={t} className={tab===t?'active':''} onClick={()=>{T(t);M('stick');reset();S(null)}}>{t}</button>)}</nav>
 <div className="rail">{tab==='my scans'&&<button onClick={()=>showImport(true)}>+ import</button>}{categories[tab].map(k=><button key={k} aria-label={'Place '+label(k)} onPointerDown={e=>down(e,null,k)} onClick={e=>{if(!e.detail)add(k)}}><img draggable="false" src={url(k)}/></button>)}</div>
 </>}<nav className="tools">{['turn','stick','orbit'].map(m=><button className={mode===m?'active':''} key={m} onClick={()=>{if(!gesture.current&&!flip){M(m);S(null);reset()}}}>{m}</button>)}<button title="Compare StPageFlip online with sample pages" onClick={()=>showPaper(true)}>paper test</button><button aria-label="Zoom out" onClick={()=>V({...view,z:Math.max(.55,view.z-.15)})}>−</button><button aria-label="Zoom in" onClick={()=>V({...view,z:Math.min(1.8,view.z+.15)})}>+</button><button onClick={reset}>front</button></nav></footer>}
 {importing&&<ScanDialog accept={importFiles} close={()=>showImport(false)}/>}<input hidden ref={restore} type="file" accept=".json" onChange={loadFile}/>
